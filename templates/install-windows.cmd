@@ -487,14 +487,24 @@ function Test-Libs([string]$vpy) {
     # interrumpida (disco lleno, antivirus, corte) deja paquetes que se importan pero no funcionan.
     # No se importa nada: solo se miran archivos.
     $chk = Join-Path $env:TEMP ('pyi-' + $AppId + '-libs.py')
+    # Se lee el RECORD tal cual: Distribution.files (Python 3.12+) ya se salta los archivos que faltan.
+    # Los que van fuera de site-packages (../Scripts/*.exe) no cuentan: sin ellos el programa funciona.
     Set-Content -Path $chk -Encoding ASCII -Value @'
-import importlib.metadata as m, os
+import csv, importlib.metadata as m, os
 bad = []
 for d in m.distributions():
     try:
-        files = d.files or []
-        if any('__pycache__' not in str(f) and not str(f).endswith('.pyc') and not os.path.exists(str(f.locate())) for f in files):
-            bad.append('%s==%s' % (d.metadata['Name'], d.version))
+        rec = d.read_text('RECORD')
+        if not rec:
+            continue
+        base = str(d.locate_file(''))
+        for row in csv.reader(rec.splitlines()):
+            p = row[0].replace('\\', '/') if row else ''
+            if not p or p.startswith('../') or '__pycache__' in p or p.endswith('.pyc'):
+                continue
+            if not os.path.exists(os.path.join(base, p)):
+                bad.append('%s==%s' % (d.metadata['Name'], d.version))
+                break
     except Exception:
         pass
 print(' '.join(bad) if bad else 'OK')
@@ -741,13 +751,16 @@ function Install-All {
     $hasIcoFile = Test-Path $icoPath
     $target = if ($Gui) { $vpyw } else { $vpy }
     $script:target = $target
+    # un lanzador propio del programa (lo deja su paso propio): deja un registro del arranque y avisa si no se abre
+    $script:runFile = $Entry
+    if ($Launcher -and (Test-Path -LiteralPath (Join-Path $Prog $Launcher))) { $script:runFile = $Launcher; Say ('se abre con ' + $Launcher) }
     $dirs = @([Environment]::GetFolderPath('Programs'))
     if ($Desktop) { $dirs += [Environment]::GetFolderPath('Desktop') }
     $sh = New-Object -ComObject WScript.Shell
     foreach ($dir in $dirs) {
         $s = $sh.CreateShortcut((Join-Path $dir ($LinkName + '.lnk')))
         $s.TargetPath = $target
-        $s.Arguments = '"' + $Entry + '"'
+        $s.Arguments = '"' + $script:runFile + '"'
         $s.WorkingDirectory = $Prog
         $s.Description = $Description
         if ($hasIcoFile) { $s.IconLocation = $icoPath + ',0' }
@@ -967,7 +980,7 @@ try {
         Write-Host ''
         Write-Host ('  Listo. ' + $AppName + ' esta instalado.') -ForegroundColor Green
         $launch = -not (EnvOpt 'NO_LAUNCH')
-        $largs = @('"' + $Entry + '"')
+        $largs = @('"' + $script:runFile + '"')
         foreach ($x in $LaunchArgs) { $largs += (Quote-Arg ([string]$x).Replace('{code}', $Codigo)) }
         if ($Codigo) { Say ('al abrir: ' + (($largs -join ' ') -replace [regex]::Escape($Codigo), ($CodePrefix + '-...'))) }
         if ($launch) { Start-Process -FilePath $script:target -ArgumentList ($largs -join ' ') -WorkingDirectory $Prog }

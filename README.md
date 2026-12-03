@@ -59,7 +59,7 @@ required = ["markdown"]
 
 | Sección | Para qué |
 |---|---|
-| `[app]` | id, nombre, archivo principal, otros archivos (`files`), `gui`, versión de Python, sistemas (`os`), carpeta, nombre de la carpeta del entorno (`venv`), acceso en el escritorio, `updater`, espacio libre necesario (`min_free_mb`), cerrar también otras copias abiertas (`close_any`) |
+| `[app]` | id, nombre, archivo principal, otros archivos (`files`), `gui`, versión de Python, sistemas (`os`), carpeta, nombre de la carpeta del entorno (`venv`), acceso en el escritorio, `updater`, espacio libre necesario (`min_free_mb`), cerrar también otras copias abiertas (`close_any`), un lanzador propio que dejan los accesos directos (`launcher`) |
 | `[icon]` | `png` (basta con este), `ico`, `icns` |
 | `[deps]` | `required` (si fallan, se para), `requirements` (un requirements.txt), `optional` (si fallan, solo avisa y dice por qué) |
 | `[check]` | código que debe funcionar al final (`import numpy, PIL, tkinter`…) y su entorno (`QT_QPA_PLATFORM`…) |

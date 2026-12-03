@@ -175,6 +175,9 @@ def load_manifest(app_dir, repo_url=''):
         assoc.append({'exts': exts, 'progid': '%s.%s' % (app_id, exts[0][1:]),
                       'desc': x.get('description', '%s (%s)' % (a['name'], ', '.join(exts))),
                       'role': role, 'mimes': mimes})
+    launcher = str(a.get('launcher', ''))
+    if launcher and not re.fullmatch(r'[A-Za-z0-9._-]+\.pyw?', launcher):
+        errs.append('[app] launcher: el nombre de un .py o .pyw de la carpeta del programa')
     min_free = a.get('min_free_mb', 800)
     if not isinstance(min_free, int) or min_free < 0:
         errs.append('[app] min_free_mb: un numero de MB (p.ej. 1600)')
@@ -230,7 +233,7 @@ def load_manifest(app_dir, repo_url=''):
                   'linux': site.get('linux_name', '%s-instalar.sh' % app_id),
                   'macos': site.get('macos_name', '%s-instalar-macos.zip' % app_id)},
         'associate': assoc,
-        'min_free_mb': min_free, 'close_any': bool(a.get('close_any', False)),
+        'min_free_mb': min_free, 'close_any': bool(a.get('close_any', False)), 'launcher': launcher,
         'variants': variants,
     }
 
@@ -302,6 +305,7 @@ def ps_config(m, base, version, has, variant=None):
                                           for x in m['associate']),
         '$MinFreeMb   = %d' % m['min_free_mb'],
         '$CloseAny    = %s' % b(m['close_any']),
+        '$Launcher    = %s' % ps_str(m['launcher']),
         '$ImageFile   = %s' % ps_str(variant_image_name(variant) if variant and variant['image'] else ('icon.png' if has['png'] else '')),
         '$VarName     = %s' % ps_str(variant['name'] if variant else ''),
         '$CodePrefix  = %s' % ps_str(variant['code_prefix'] if variant else ''),
@@ -342,6 +346,7 @@ def sh_config(m, base, version, has):
         'PY_VER=%s' % sh_str(m['python']),
         'FOLDER=%s' % sh_str(m['folder']),
         'LINK_NAME=%s' % sh_str(m['link_name']),
+        'LAUNCHER=%s' % sh_str(m['launcher']),
         'ENV_PREFIX=%s' % sh_str(m['env_prefix']),
         'DESKTOP=%s' % (1 if m['desktop'] else 0),
         'ISSUES_URL=%s' % sh_str(m['issues_url'] or base),

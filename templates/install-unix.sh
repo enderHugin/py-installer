@@ -196,6 +196,8 @@ fi
 # --- 5) accesos, desinstalador y comprobacion ----------------------------------------------------------------------
 step 5 "Terminando: accesos y desinstalador"
 SHORTCUTS=()
+RUN_FILE="$ENTRY"      # un lanzador propio del programa (lo deja su paso propio): registro del arranque y aviso si no se abre
+if [ -n "$LAUNCHER" ] && [ -f "$PROG/$LAUNCHER" ]; then RUN_FILE="$LAUNCHER"; say "se abre con $LAUNCHER"; fi
 if [ "$KIND" = linux ]; then
   APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$APPS"
   ICON="$APP_ID"
@@ -223,7 +225,7 @@ if [ "$KIND" = linux ]; then
 Type=Application
 Name=$APP_NAME
 Comment=$DESCRIPTION
-Exec="$VPY" "$PROG/$ENTRY"$ASSOC_ARG
+Exec="$VPY" "$PROG/$RUN_FILE"$ASSOC_ARG
 Path=$PROG
 Icon=$ICON
 Terminal=$TERM_FLAG
@@ -245,7 +247,7 @@ DEOF
     for mm in $ASSOC_OWN_MIMES; do xdg-mime default "$APP_ID.desktop" "$mm" 2>/dev/null || true; done
   fi
   [ -n "$ASSOC_EXTS" ] && say "tipos de archivo: $ASSOC_EXTS (en \"Abrir con\")"
-  LAUNCH=(nohup setsid "$VPY" "$PROG/$ENTRY")
+  LAUNCH=(nohup setsid "$VPY" "$PROG/$RUN_FILE")
 else
   mkdir -p "$HOME/Applications"
   if [ "$GUI" = 1 ]; then

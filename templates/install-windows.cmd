@@ -519,7 +519,7 @@ if ($args.Count -ge 1 -and $args[0] -eq 'desinstalar') {
 function Install-All {
     New-Item -ItemType Directory -Force -Path $Root, $Bin, $Rt, $Stage, $Prog | Out-Null
     Stop-Running
-    $env:UV_CACHE_DIR = Join-Path $Root 'cache'          # descargas en una cache propia: se borra al terminar bien
+    $env:UV_CACHE_DIR = Join-Path $Root 'uv-cache'       # descargas en una cache propia: se borra al terminar bien
 
     # --- 1) uv: una herramienta de un solo archivo que descarga y gestiona Python -----------------------------------
     Step 1 'Preparando el gestor de Python (uv)'
@@ -645,11 +645,12 @@ function Install-All {
     }
     if (Test-Path (Join-Path $Stage 'icon.ico')) { Copy-Item (Join-Path $Stage 'icon.ico') (Join-Path $Prog 'icon.ico') -Force }
     if (Test-Path (Join-Path $Stage 'data')) {
-        # los datos iniciales no pisan lo que ya tengas (una reinstalacion conserva tus cambios)
+        # los datos iniciales no pisan lo que ya tengas (una reinstalacion conserva tus cambios); con replace = true
+        # son archivos del programa (plantillas, fuentes...) y se sustituyen por los nuevos
         Get-ChildItem -LiteralPath (Join-Path $Stage 'data') -Recurse -File | ForEach-Object {
             $rel = $_.FullName.Substring((Join-Path $Stage 'data').Length).TrimStart('\')
             $dst = Join-Path $Prog $rel
-            if (-not (Test-Path $dst)) { New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dst) | Out-Null; Copy-Item $_.FullName $dst }
+            if ($DataReplace -or -not (Test-Path $dst)) { New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dst) | Out-Null; Copy-Item $_.FullName $dst -Force }
         }
     }
     $venv = Join-Path $Prog $VenvDir
@@ -882,7 +883,9 @@ if ($Si) { Write-Host "$name se ha desinstalado." } else { [void][Windows.Forms.
         }
         Say 'librerias correctas'
     }
-    Remove-Item -Recurse -Force (Join-Path $Root 'cache') -ErrorAction SilentlyContinue    # las descargas ya no hacen falta: espacio libre
+    Remove-Item -Recurse -Force (Join-Path $Root 'uv-cache') -ErrorAction SilentlyContinue    # las descargas ya no hacen falta: espacio libre
+    # la de versiones anteriores (en "cache", que puede ser la cache del propio programa: solo si es de uv)
+    if (Test-Path (Join-Path $Root 'cache\CACHEDIR.TAG')) { Remove-Item -Recurse -Force (Join-Path $Root 'cache') -ErrorAction SilentlyContinue }
 }
 
 # =============================================================================================

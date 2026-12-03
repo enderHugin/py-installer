@@ -136,6 +136,9 @@ def load_manifest(app_dir, repo_url=''):
     data = raw.get('data', {})
     if data.get('zip') and not os.path.isdir(os.path.join(app_dir, data['zip'])):
         errs.append(f'[data] zip: no existe la carpeta {data["zip"]}')
+    data_dest = str(data.get('dest', '')).strip('/')
+    if data_dest and not re.fullmatch(r'[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*', data_dest) or '..' in data_dest.split('/'):
+        errs.append('[data] dest: una subcarpeta sencilla de la del programa (p. ej. "defaults")')
     extras = []
     for x in raw.get('extra', []):
         xo = x.get('os', 'any')
@@ -202,8 +205,8 @@ def load_manifest(app_dir, repo_url=''):
             errs.append(f'[[variant]] {vid}: file es un nombre .cmd sencillo')
         variants.append({'id': vid, 'name': str(v.get('name', vid)), 'image': img, 'code_prefix': pre.upper(), 'code_check': chk,
                          'args': vargs, 'file': fname, 'code': bool(pre or chk or any('{code}' in x for x in vargs))})
-    if variants and 'windows' not in oses:
-        errs.append('[[variant]]: de momento solo hay variantes para Windows')
+    if 'windows' not in oses:
+        variants = []                      # de momento solo hay variantes para Windows: sin Windows, no se generan
     if errs:
         raise ManifestError('; '.join(errs))
     return {
@@ -219,7 +222,7 @@ def load_manifest(app_dir, repo_url=''):
         'issues_url': a.get('issues_url', (repo_url.rstrip('/') + '/issues') if repo_url else ''),
         'icon': icon, 'required': required, 'optional': optional,
         'check_code': check_code, 'check_env': check_env,
-        'data_zip': data.get('zip', ''),
+        'data_zip': data.get('zip', ''), 'data_dest': data_dest, 'data_replace': bool(data.get('replace', False)),
         'keep': list(data.get('keep', [])) + (['actualizacion.json'] if updater and 'actualizacion.json' not in data.get('keep', []) else []),
         'extras': extras, 'post_install': post,
         'site_dir': site.get('dir', 'site'),
@@ -291,6 +294,7 @@ def ps_config(m, base, version, has, variant=None):
         '$CheckCode   = %s' % ps_str(m['check_code']),
         '$CheckEnv    = @{ %s }' % env,
         '$DataZip     = %s' % ps_str('data.zip' if m['data_zip'] else ''),
+        '$DataReplace = %s' % b(m['data_replace']),
         '$Keep        = %s' % ps_arr(m['keep']),
         '$Extras      = @(%s)' % ex,
         '$PostInstall = %s' % ps_str(m['post_install']),
@@ -351,6 +355,7 @@ def sh_config(m, base, version, has):
         'CHECK_CODE=%s' % sh_str(m['check_code']),
         'CHECK_ENV=%s' % sh_arr(f'{k}={v}' for k, v in m['check_env'].items()),
         'DATA_ZIP=%s' % sh_str('data.zip' if m['data_zip'] else ''),
+        'DATA_REPLACE=%s' % sh_str('1' if m['data_replace'] else ''),
         'KEEP=%s' % sh_arr(m['keep']),
         'EX_OS=%s' % sh_arr(osmap(x) for x in extras),
         'EX_URL=%s' % sh_arr(x['url'] for x in extras),
@@ -460,13 +465,13 @@ def sha256(p):
     return h.hexdigest()
 
 
-def zip_dir(src, dest):
+def zip_dir(src, dest, prefix=''):
     with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as z:
         for root, dirs, files in os.walk(src):
             dirs.sort()
             for f in sorted(files):
                 p = os.path.join(root, f)
-                zi = zipfile.ZipInfo(os.path.relpath(p, src).replace(os.sep, '/'), (2020, 1, 1, 0, 0, 0))
+                zi = zipfile.ZipInfo((prefix + '/' if prefix else '') + os.path.relpath(p, src).replace(os.sep, '/'), (2020, 1, 1, 0, 0, 0))
                 zi.compress_type = zipfile.ZIP_DEFLATED
                 zi.external_attr = 0o644 << 16
                 z.writestr(zi, open(p, 'rb').read())
@@ -492,7 +497,7 @@ def build(app_dir, base, out, repo_url='', log=print):
         fh.write(version + '\n')
     has = prepare_icons(app_dir, m, dl, log)
     if m['data_zip']:
-        zip_dir(os.path.join(app_dir, m['data_zip']), os.path.join(dl, 'data.zip'))
+        zip_dir(os.path.join(app_dir, m['data_zip']), os.path.join(dl, 'data.zip'), m['data_dest'])
 
     # los instaladores
     urls, vurls = {}, {}

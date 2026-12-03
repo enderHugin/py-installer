@@ -63,7 +63,7 @@ required = ["markdown"]
 | `[icon]` | `png` (basta con este), `ico`, `icns` |
 | `[deps]` | `required` (si fallan, se para), `requirements` (un requirements.txt), `optional` (si fallan, solo avisa y dice por qué) |
 | `[check]` | código que debe funcionar al final (`import numpy, PIL, tkinter`…) y su entorno (`QT_QPA_PLATFORM`…) |
-| `[data]` | carpeta de datos iniciales (se copian sin pisar lo existente) y qué conservar al desinstalar |
+| `[data]` | carpeta de datos iniciales (se copian sin pisar lo existente), en qué subcarpeta del programa (`dest`), si se sustituyen al reinstalar porque son archivos del programa (`replace`) y qué conservar al desinstalar |
 | `[[extra]]` | descargas aparte por sistema, como ffmpeg en Windows (zip o tar.gz; solo se baja si falta) |
 | `[hooks]` | `post_install`: un .py propio que se ejecuta tras instalar (p. ej. librerías del sistema que necesita Qt) |
 | `[[associate]]` | tipos de archivo que abre el programa (ver abajo) |

@@ -127,9 +127,9 @@ say "version $VERSION"
 step 4 "Instalando el programa y sus librerias"
 for f in "${FILES[@]}" VERSION; do mkdir -p "$(dirname "$PROG/$f")"; cp "$STAGE/$f" "$PROG/$f"; done
 if [ -f "$STAGE/icon.png" ]; then cp "$STAGE/icon.png" "$PROG/icon.png"; fi
-if [ -d "$STAGE/data" ]; then   # los datos iniciales no pisan lo que ya tengas
+if [ -d "$STAGE/data" ]; then   # los datos iniciales no pisan lo que ya tengas (con replace = true, si: son del programa)
   (cd "$STAGE/data" && find . -type f) | while IFS= read -r f; do
-    [ -e "$PROG/$f" ] || { mkdir -p "$(dirname "$PROG/$f")"; cp "$STAGE/data/$f" "$PROG/$f"; }
+    [ -z "$DATA_REPLACE" ] && [ -e "$PROG/$f" ] || { mkdir -p "$(dirname "$PROG/$f")"; cp "$STAGE/data/$f" "$PROG/$f"; }
   done
 fi
 VENV="$PROG/$VENV_DIR"; VPY="$VENV/bin/python"

@@ -104,6 +104,7 @@ jobs:
           if ($log -notmatch 'No hay espacio suficiente') { throw 'no explica lo del espacio' }
           if (Test-Path "$env:LOCALAPPDATA\Programs\hola-pyi\.venv") { throw 'empezo a instalar sin espacio' }
           'OK: avisa del espacio antes de empezar'
+          exit 0    # el instalador fallo a proposito: que su codigo de salida no cuente como fallo del paso
       - name: Instalar (Windows)
         if: runner.os == 'Windows'
         shell: cmd
@@ -132,6 +133,7 @@ jobs:
           if ($new -match 'requisitos: bien') { throw 'siguio adelante con un codigo mal escrito' }
           Remove-Item Env:\PYI_AUTO, Env:\HOLA_PYI_CODIGO
           'OK: variante con codigo'
+          exit 0    # el instalador fallo a proposito: que su codigo de salida no cuente como fallo del paso
       - name: Reparar librerias a medias
         if: runner.os == 'Windows'
         shell: pwsh

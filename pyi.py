@@ -172,6 +172,38 @@ def load_manifest(app_dir, repo_url=''):
         assoc.append({'exts': exts, 'progid': '%s.%s' % (app_id, exts[0][1:]),
                       'desc': x.get('description', '%s (%s)' % (a['name'], ', '.join(exts))),
                       'role': role, 'mimes': mimes})
+    min_free = a.get('min_free_mb', 800)
+    if not isinstance(min_free, int) or min_free < 0:
+        errs.append('[app] min_free_mb: un numero de MB (p.ej. 1600)')
+    variants, vids = [], set()
+    for v in raw.get('variant', []):
+        vid = str(v.get('id', ''))
+        if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', vid) or vid in vids:
+            errs.append('[[variant]] id: minusculas, digitos y guiones, sin repetir (%r)' % vid)
+            continue
+        vids.add(vid)
+        if not v.get('name'):
+            errs.append(f'[[variant]] {vid}: falta name')
+        img = v.get('image', '')
+        if img and not os.path.isfile(os.path.join(app_dir, img)):
+            errs.append(f'[[variant]] {vid}: no existe la imagen {img}')
+        pre = str(v.get('code_prefix', ''))
+        if pre and not re.fullmatch(r'[A-Za-z0-9]{1,16}', pre):
+            errs.append(f'[[variant]] {vid}: code_prefix solo letras y digitos')
+        chk = v.get('code_check', '')
+        if chk not in ('', 'crockford16'):
+            errs.append(f'[[variant]] {vid}: code_check "" o "crockford16"')
+        vargs = v.get('args', [])
+        if not isinstance(vargs, list) or not all(isinstance(x, str) for x in vargs):
+            errs.append(f'[[variant]] {vid}: args es una lista de textos (puede llevar {{code}})')
+            vargs = []
+        fname = v.get('file', f'{app_id}-{vid}-instalar.cmd')
+        if not re.fullmatch(r'[A-Za-z0-9._-]+\.cmd', fname):
+            errs.append(f'[[variant]] {vid}: file es un nombre .cmd sencillo')
+        variants.append({'id': vid, 'name': str(v.get('name', vid)), 'image': img, 'code_prefix': pre.upper(), 'code_check': chk,
+                         'args': vargs, 'file': fname, 'code': bool(pre or chk or any('{code}' in x for x in vargs))})
+    if variants and 'windows' not in oses:
+        errs.append('[[variant]]: de momento solo hay variantes para Windows')
     if errs:
         raise ManifestError('; '.join(errs))
     return {
@@ -195,6 +227,8 @@ def load_manifest(app_dir, repo_url=''):
                   'linux': site.get('linux_name', '%s-instalar.sh' % app_id),
                   'macos': site.get('macos_name', '%s-instalar-macos.zip' % app_id)},
         'associate': assoc,
+        'min_free_mb': min_free, 'close_any': bool(a.get('close_any', False)),
+        'variants': variants,
     }
 
 
@@ -225,7 +259,7 @@ def ps_arr(items):
     return '@(' + ', '.join(ps_str(i) for i in items) + ')'
 
 
-def ps_config(m, base, version, has):
+def ps_config(m, base, version, has, variant=None):
     opt = ', '.join('@{ pkg = %s; why = %s }' % (ps_str(o['pkg']), ps_str(o['why'])) for o in m['optional'])
     extras = [x for x in m['extras'] if 'windows' in x['os'] or 'any' in x['os']]
     ex = ', '.join('@{ url = %s; extract = %s; to = %s; label = %s; required = %s }' % (
@@ -262,6 +296,13 @@ def ps_config(m, base, version, has):
         '$PostInstall = %s' % ps_str(m['post_install']),
         '$Assoc       = @(%s)' % ', '.join('@{ progid = %s; exts = %s; desc = %s }' % (ps_str(x['progid']), ps_arr(x['exts']), ps_str(x['desc']))
                                           for x in m['associate']),
+        '$MinFreeMb   = %d' % m['min_free_mb'],
+        '$CloseAny    = %s' % b(m['close_any']),
+        '$ImageFile   = %s' % ps_str(variant_image_name(variant) if variant and variant['image'] else ('icon.png' if has['png'] else '')),
+        '$VarName     = %s' % ps_str(variant['name'] if variant else ''),
+        '$CodePrefix  = %s' % ps_str(variant['code_prefix'] if variant else ''),
+        '$CodeCheck   = %s' % ps_str(variant['code_check'] if variant else ''),
+        '$LaunchArgs  = %s' % ps_arr(variant['args'] if variant else []),
         '# --- fin de los datos del programa ---',
     ]
     return '\n'.join(lines)
@@ -360,6 +401,10 @@ def mac_doc_types(m):
     return ''.join(out)
 
 
+def variant_image_name(v):
+    return 'variante-%s%s' % (v['id'], os.path.splitext(v['image'])[1].lower())
+
+
 def render(template, marker_line, config):
     src = open(os.path.join(TPL, template), encoding='utf-8').read()
     if marker_line not in src:
@@ -450,7 +495,7 @@ def build(app_dir, base, out, repo_url='', log=print):
         zip_dir(os.path.join(app_dir, m['data_zip']), os.path.join(dl, 'data.zip'))
 
     # los instaladores
-    urls = {}
+    urls, vurls = {}, {}
     if 'windows' in m['os']:
         txt = render('install-windows.cmd', '# @@PYI_CONFIG@@', ps_config(m, base, version, has))
         txt = txt.replace('__PYI_TITLE__', re.sub(r'[&|<>^%"]', '', m['name'])).replace('__PYI_ID__', m['id'])
@@ -458,6 +503,15 @@ def build(app_dir, base, out, repo_url='', log=print):
         with open(os.path.join(dl, name), 'w', encoding='utf-8', newline='\r\n') as fh:
             fh.write(txt)
         urls['windows'] = f'{base}/dl/{name}'
+        for v in m['variants']:
+            if v['image']:
+                shutil.copyfile(os.path.join(app_dir, v['image']), os.path.join(dl, variant_image_name(v)))
+            vt = render('install-windows.cmd', '# @@PYI_CONFIG@@', ps_config(m, base, version, has, v))
+            vt = vt.replace('__PYI_TITLE__', re.sub(r'[&|<>^%"]', '', 'Instalar ' + v['name'])).replace('__PYI_ID__', m['id'])
+            with open(os.path.join(dl, v['file']), 'w', encoding='utf-8', newline='\r\n') as fh:
+                fh.write(vt)
+            vurls[v['id']] = f'{base}/dl/{v["file"]}'
+            log(f'variante {v["id"]}: {v["file"]}')
     if 'linux' in m['os'] or 'macos' in m['os']:
         txt = render('install-unix.sh', '# @@PYI_CONFIG@@', sh_config(m, base, version, has))
         if 'linux' in m['os']:
@@ -493,6 +547,8 @@ def build(app_dir, base, out, repo_url='', log=print):
     # app.json: datos para la pagina (que sistemas tienen instalador y donde estan)
     info = {'id': m['id'], 'name': m['name'], 'description': m['description'], 'version': version,
             'pack': pack, 'os': m['os'], 'installers': urls, 'repo': repo_url, 'py_installer': pyi_version()}
+    if vurls:
+        info['variants'] = vurls
     with open(os.path.join(dl, 'app.json'), 'w', encoding='utf-8') as fh:
         json.dump(info, fh, ensure_ascii=False, indent=2)
 

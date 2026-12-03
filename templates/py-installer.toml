@@ -19,6 +19,8 @@ description = "Que hace en una frase"
 # env_prefix = "MI_APP"       # prefijo de las variables opcionales (MI_APP_INSTALL_DIR...). Por defecto, id en mayusculas
 # desktop_shortcut = true     # acceso directo en el escritorio, ademas del menu
 # issues_url = "https://github.com/usuario/mi-app/issues"
+# min_free_mb = 800           # Windows: espacio libre que se exige antes de empezar (la mitad si solo actualiza)
+# close_any = false           # Windows: cerrar tambien el programa abierto desde otra carpeta (otra copia)
 
 [icon]
 # png = "assets/icon.png"     # basta con este (512x512 ideal): el .ico y el .icns se generan solos si faltan
@@ -69,3 +71,13 @@ description = "Que hace en una frase"
 # la carpeta del programa como argumento. Se publica e instala junto al programa.
 # [hooks]
 # post_install = "tools/post_install.py"
+
+# Instaladores con codigo (solo Windows): piden el codigo de compra, instalan el programa y lo abren con el.
+# [[variant]]
+# id = "tim"
+# name = "Tim"
+# file = "instalar-tim.cmd"           # por defecto, <id>-<variante>-instalar.cmd
+# image = "site/tienda/tim.png"       # imagen de la ventana (por defecto, el icono)
+# code_prefix = "TIM"
+# code_check = "crockford16"          # o "" para no comprobar como esta escrito
+# args = ["--canjear", "{code}"]

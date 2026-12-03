@@ -82,10 +82,88 @@ jobs:
           $errs = $null
           [void][System.Management.Automation.Language.Parser]::ParseInput($ps, [ref]$null, [ref]$errs)
           if ($errs) { $errs | ForEach-Object { Write-Host $_ }; exit 1 }
+      - name: Sintaxis (PowerShell incrustado, variante con codigo)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $t = [IO.File]::ReadAllText("_site\dl\hola-pyi-regalo.cmd")
+          $ps = $t.Substring($t.IndexOf('##PS##'))
+          $errs = $null
+          [void][System.Management.Automation.Language.Parser]::ParseInput($ps, [ref]$null, [ref]$errs)
+          if ($errs) { $errs | ForEach-Object { Write-Host $_ }; exit 1 }
+      - name: Requisitos antes de empezar (sin espacio, sin tocar nada)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:HOLA_PYI_MIN_FREE_MB = '99999999'
+          cmd /c "_site\dl\hola-pyi-instalar.cmd"
+          $rc = $LASTEXITCODE
+          Remove-Item Env:\HOLA_PYI_MIN_FREE_MB
+          $log = Get-Content "$env:LOCALAPPDATA\hola-pyi\logs\instalacion.log" -Raw
+          if ($rc -eq 0) { throw 'con el disco "lleno" no deberia instalar' }
+          if ($log -notmatch 'No hay espacio suficiente') { throw 'no explica lo del espacio' }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\hola-pyi\.venv") { throw 'empezo a instalar sin espacio' }
+          'OK: avisa del espacio antes de empezar'
       - name: Instalar (Windows)
         if: runner.os == 'Windows'
         shell: cmd
         run: call _site\dl\hola-pyi-instalar.cmd
+      - name: Variante con codigo, con la ventana (sin clics)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $log = "$env:LOCALAPPDATA\hola-pyi\logs\instalacion.log"
+          $env:PYI_AUTO = '1'
+          $env:HOLA_PYI_CODIGO = 'hola-m9s3 46q3-d25v-t4fd'
+          $n0 = (Get-Content $log).Count
+          cmd /c "_site\dl\hola-pyi-regalo.cmd"
+          if ($LASTEXITCODE -ne 0) { Get-Content $log | Select-Object -Skip $n0 | Out-Host; throw ('la variante fallo: ' + $LASTEXITCODE) }
+          $new = (Get-Content $log | Select-Object -Skip $n0) -join "`n"
+          Write-Host ($new -split "`n" | Select-String 'ventana:')
+          if ($new -notmatch 'al abrir: "hola\.py" --codigo HOLA-') { throw 'no pasa el codigo al programa' }
+          if ($new -notmatch 'requisitos: bien') { throw 'no comprobo los requisitos' }
+          # un codigo mal escrito se rechaza antes de instalar nada
+          $env:HOLA_PYI_CODIGO = 'HOLA-M9S3-46Q3-D25V-T4FE'
+          $n1 = (Get-Content $log).Count
+          cmd /c "_site\dl\hola-pyi-regalo.cmd"
+          if ($LASTEXITCODE -eq 0) { throw 'acepto un codigo mal escrito' }
+          $new = (Get-Content $log | Select-Object -Skip $n1) -join "`n"
+          if ($new -notmatch 'no esta bien escrito') { throw 'no explica que el codigo esta mal' }
+          if ($new -match 'requisitos: bien') { throw 'siguio adelante con un codigo mal escrito' }
+          Remove-Item Env:\PYI_AUTO, Env:\HOLA_PYI_CODIGO
+          'OK: variante con codigo'
+      - name: Reparar librerias a medias
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # se borra un archivo de una libreria instalada (como si la instalacion se hubiera cortado) y se reinstala
+          $sp = "$env:LOCALAPPDATA\Programs\hola-pyi\.venv\Lib\site-packages"
+          $f = Get-ChildItem "$sp\PIL" -Filter '*.pyd' | Select-Object -First 1
+          Remove-Item $f.FullName -Force
+          $log = "$env:LOCALAPPDATA\hola-pyi\logs\instalacion.log"
+          $n0 = (Get-Content $log).Count
+          cmd /c "_site\dl\hola-pyi-instalar.cmd"
+          if ($LASTEXITCODE -ne 0) { throw 'la reparacion fallo' }
+          $new = (Get-Content $log | Select-Object -Skip $n0) -join "`n"
+          if ($new -notmatch 'librerias incompletas') { throw 'no detecto la libreria a medias' }
+          if (-not (Test-Path $f.FullName)) { throw 'no la reparo' }
+          'OK: repara'
+      - name: Cierra el programa si esta abierto
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $prog = Join-Path $env:LOCALAPPDATA 'Programs\hola-pyi'
+          $p = Start-Process -FilePath "$prog\.venv\Scripts\python.exe" -ArgumentList ('-c "import time; time.sleep(600)" "' + "$prog\hola.py" + '"') -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 2
+          $log = "$env:LOCALAPPDATA\hola-pyi\logs\instalacion.log"
+          $n0 = (Get-Content $log).Count
+          cmd /c "_site\dl\hola-pyi-instalar.cmd"
+          if ($LASTEXITCODE -ne 0) { throw 'la reinstalacion con el programa abierto fallo' }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; throw 'no cerro el programa abierto' }
+          $new = (Get-Content $log | Select-Object -Skip $n0) -join "`n"
+          if ($new -notmatch 'cerrando Hola py-installer') { throw 'no dice que lo cierra' }
+          'OK: lo cierra'
+
       - name: Comprobar, reinstalar y desinstalar (Windows)
         if: runner.os == 'Windows'
         shell: pwsh

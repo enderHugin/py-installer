@@ -10,6 +10,9 @@ Es el sistema de instalación de [widget-arena](https://github.com/enderHugin/wi
   - Todo se instala solo para tu usuario, con accesos directos e icono. En Windows además aparece en *Aplicaciones instaladas*.
   - Traen desinstalador, guardan un registro de la instalación y comprueban al final que las librerías cargan.
   - Volver a ejecutar un instalador actualiza el programa sin pisar tus datos.
+  - En Windows, una ventana sencilla, sin consola ni mensajes técnicos (ver abajo).
+  - Antes de empezar comprueban que el ordenador puede (requisitos), y si una instalación anterior se quedó a medias, la reparan.
+- **Instaladores con código** (variantes): «Instalar Tim» pide el código de compra, instala el programa y se lo pasa al abrirlo.
 - **Una página de descarga** que detecta tu sistema, o tu propia página con los enlaces ya rellenos.
 - **`update.json`** con la versión, las huellas sha256 y las novedades, para que el programa pueda actualizarse solo.
 - **Solo los sistemas que elijas.** Si un programa aún no funciona en macOS, no se genera su instalador y la página dice «aún no disponible».
@@ -56,7 +59,7 @@ required = ["markdown"]
 
 | Sección | Para qué |
 |---|---|
-| `[app]` | id, nombre, archivo principal, otros archivos (`files`), `gui`, versión de Python, sistemas (`os`), carpeta, nombre de la carpeta del entorno (`venv`), acceso en el escritorio, `updater` |
+| `[app]` | id, nombre, archivo principal, otros archivos (`files`), `gui`, versión de Python, sistemas (`os`), carpeta, nombre de la carpeta del entorno (`venv`), acceso en el escritorio, `updater`, espacio libre necesario (`min_free_mb`), cerrar también otras copias abiertas (`close_any`) |
 | `[icon]` | `png` (basta con este), `ico`, `icns` |
 | `[deps]` | `required` (si fallan, se para), `requirements` (un requirements.txt), `optional` (si fallan, solo avisa y dice por qué) |
 | `[check]` | código que debe funcionar al final (`import numpy, PIL, tkinter`…) y su entorno (`QT_QPA_PLATFORM`…) |
@@ -65,6 +68,7 @@ required = ["markdown"]
 | `[hooks]` | `post_install`: un .py propio que se ejecuta tras instalar (p. ej. librerías del sistema que necesita Qt) |
 | `[[associate]]` | tipos de archivo que abre el programa (ver abajo) |
 | `[site]` | carpeta de tu propia página y nombres de los instaladores publicados |
+| `[[variant]]` | instaladores de Windows que piden un código y lo pasan al programa (ver abajo) |
 
 La versión sale del archivo `VERSION`, o de `APP_VERSION = "x.y.z"` en el programa. Si existen los dos, tienen que coincidir. Si el programa define `APP_PACK = N`, se incluye en `update.json`.
 
@@ -88,6 +92,40 @@ El instalador hace que el programa los abra. El programa recibe la ruta del arch
 - **macOS**: la `.app` declara los tipos (`CFBundleDocumentTypes`) y se registra en LaunchServices.
 - **Desinstalar** lo deja todo como estaba.
 
+## El instalador de Windows
+
+Pensado para que lo use cualquiera, sin saber nada de ordenadores:
+
+- **Una ventana** con el icono, un texto corto, una barra de progreso y dos botones. La consola no se ve. Los detalles técnicos solo aparecen si se pulsa «Ver detalles», y todo queda en el registro.
+- **Requisitos, antes de tocar nada:** Windows de 64 bits, Windows 10 (de 2018) o posterior, que no haya otro instalador del mismo programa en marcha, espacio libre en el disco (`min_free_mb`, 800 MB por defecto; la mitad si solo actualiza o repara) y conexión con todo lo que hay que descargar.
+- **Los problemas, en palabras normales:** «No hay espacio suficiente en el disco C: hacen falta unos 1,6 GB y quedan 900 MB. Libera espacio… y pulsa Reintentar». Si se puede arreglar, hay botón **Reintentar**; si no (Windows antiguo), lo dice y ya.
+- **Cierra el programa** si está abierto (también lo que haya lanzado, como los procesos de páginas web de Qt). Con `close_any = true`, también el mismo programa abierto desde otra carpeta.
+- **Retoma y repara:** lo descargado a medias se vuelve a bajar, y comprueba que cada librería instalada tiene todos sus archivos (los `RECORD` de pip). Si falta alguno (por ejemplo, porque el disco se llenó a mitad), la reinstala.
+- **Cancelar** se puede en cualquier momento; pregunta antes.
+
+Sin ventana (en consola, como antes): `PYI_CONSOLE=1`, o `<PREFIJO>_NO_LAUNCH=1`. Para pruebas, `PYI_AUTO=1` muestra la ventana pero pulsa los botones solo.
+
+## Instaladores con código (variantes)
+
+Para vender algo que funciona dentro del programa (un widget, un pack…): un instalador aparte que pide el código de compra, instala el programa si falta y lo abre con el código.
+
+```toml
+[[variant]]
+id = "tim"
+name = "Tim"                         # «Vamos a poner a Tim en tu escritorio»
+file = "instalar-tim.cmd"            # por defecto, <id>-<variante>-instalar.cmd
+image = "site/tienda/tim.png"        # imagen de la ventana (por defecto, el icono)
+code_prefix = "TIM"                  # los códigos empiezan por TIM-
+code_check = "crockford16"           # comprueba que está bien escrito antes de instalar ("" = no comprobar)
+args = ["--canjear", "{code}"]       # cómo se abre el programa al terminar
+```
+
+- `crockford16`: 16 caracteres en base 32 de Crockford, el último de control. Da igual mayúsculas, espacios y guiones, y la O vale como cero. Un código mal escrito se rechaza al momento, sin esperar a que termine la instalación.
+- El código no queda en el registro (sale como `TIM-...`).
+- `<PREFIJO>_CODIGO` rellena el código (para pruebas).
+- `app.json` lista las variantes en `"variants"`.
+- De momento, solo Windows.
+
 ## Qué deja instalado
 
 | | Programa | Datos del instalador (uv, Python, registro, desinstalador) |
@@ -102,6 +140,9 @@ Junto al programa queda `.venv` (su entorno de Python) e `install_info.json`, co
 
 - `<PREFIJO>_INSTALL_DIR`: otra carpeta u otra unidad (solo Windows).
 - `<PREFIJO>_NO_LAUNCH=1`: no abrir el programa al terminar ni mostrar ventanas.
+- `<PREFIJO>_MIN_FREE_MB`: cambiar el espacio libre que se exige (para probar el aviso; solo Windows).
+- `<PREFIJO>_CODIGO`: el código de una variante (solo Windows).
+- `PYI_CONSOLE=1`: instalar en la consola, sin ventana. `PYI_AUTO=1`: con ventana, sin esperar clics (pruebas). (Solo Windows.)
 - `<PREFIJO>_BASE_URL`: descargar de otro sitio (para pruebas).
 - `<PREFIJO>_UV` y `<PREFIJO>_PYTHON`: usar un uv o un Python ya existentes (solo Linux y macOS).
 
@@ -121,7 +162,7 @@ py-installer instala `pyi_update.py` junto a cada programa y lo publica en `upda
 - Antes de actualizar, guarda una copia de lo que cambia (se conservan las 5 últimas). Desde ahí se puede volver atrás, incluso desde las copias del actualizador antiguo de cam-ui y widget-arena.
 - Actualiza también los archivos nuevos que se añadan, y reinicia el programa.
 
-**Su propia versión.** El instalador y el actualizador comparten un número de versión, el de py-installer (`VERSION`, ahora 1.3.0; en el código, `pyi_update.PYI_VERSION`). Va aparte de la versión de cada programa. Sale abajo en la ventana de Actualizaciones («Actualizador py-installer 1.3.0»), en `update.json` (`"updater"`) y en `install_info.json`. El actualizador llega a cada programa cuando ese programa publica una versión nueva.
+**Su propia versión.** El instalador y el actualizador comparten un número de versión, el de py-installer (`VERSION`, ahora 1.4.0; en el código, `pyi_update.PYI_VERSION`). Va aparte de la versión de cada programa. Sale abajo en la ventana de Actualizaciones («Actualizador py-installer 1.4.0»), en `update.json` (`"updater"`) y en `install_info.json`. El actualizador llega a cada programa cuando ese programa publica una versión nueva.
 
 **La misma ventana y el mismo comportamiento en todos los programas**, en tkinter (`tk_install`) y en Qt (`qt_install`):
 - Al abrir, mira si hay versión nueva y pregunta. Si se marcó «sin preguntar», la instala sola.
@@ -172,7 +213,12 @@ python3 pyi.py build --app example --base http://127.0.0.1:8765 --out _site
 HOLA_PYI_NO_LAUNCH=1 bash _site/dl/hola-pyi-instalar.sh
 ```
 
-En cada push, [`test.yml`](.github/workflows/test.yml) instala de verdad el programa de [`example/`](example) en Windows, Linux y macOS. Después lo reinstala, comprueba que los datos siguen ahí y lo desinstala.
+En cada push, [`test.yml`](.github/workflows/test.yml) instala de verdad el programa de [`example/`](example) en Windows, Linux y macOS. Después lo reinstala, comprueba que los datos siguen ahí y lo desinstala. En Windows además prueba:
+
+- que sin espacio avisa antes de empezar, sin tocar nada;
+- la variante con código, con la ventana: un código bien escrito llega al programa y uno mal escrito se rechaza;
+- que repara una librería a la que le falta un archivo;
+- que cierra el programa si está abierto.
 
 ## Pasar widget-arena y cam-ui a py-installer
 

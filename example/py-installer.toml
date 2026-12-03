@@ -26,3 +26,13 @@ keep = ["notas.txt"]
 [[associate]]
 ext = [".hola"]
 description = "Saludo de ejemplo"
+
+# variante con codigo (como "Instalar Tim" de Widget Arena): pide el codigo y abre el programa con el
+[[variant]]
+id = "regalo"
+name = "Regalo de prueba"
+file = "hola-pyi-regalo.cmd"
+image = "assets/icon.png"
+code_prefix = "HOLA"
+code_check = "crockford16"
+args = ["--codigo", "{code}"]

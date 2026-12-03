@@ -324,7 +324,8 @@ function Run-Native([string]$exe, [string[]]$nativeArgs) {
 }
 function Tail($r, [int]$n = 4) { return (($r.out | Where-Object { $_.Trim() } | Select-Object -Last $n) -join ' | ') }
 
-# Lo que este abierto del programa: lo que corre desde su carpeta (python con el programa, sus .exe, los
+# Lo que este abierto del programa: lo que corre desde su carpeta (python con algo de ella, como el programa o
+# un lanzador de una version anterior, sus .exe, los
 # procesos de paginas web de Qt...) y lo que esos hayan lanzado. Con close_any, tambien el mismo programa
 # arrancado desde otra carpeta (otra copia). Si quedara algo, tendria cogidos archivos que hay que sustituir.
 function Get-Running {
@@ -332,7 +333,7 @@ function Get-Running {
     $pat = '*' + [Management.Automation.WildcardPattern]::Escape($Prog) + '*'
     $ent = '*' + [Management.Automation.WildcardPattern]::Escape($Entry) + '*'
     $main = @($all | Where-Object { $_.ProcessId -ne $PID -and (
-        ($_.Name -like 'python*' -and $_.CommandLine -and $_.CommandLine -like $pat -and $_.CommandLine -like $ent) -or
+        ($_.Name -like 'python*' -and $_.CommandLine -and $_.CommandLine -like $pat) -or
         ($CloseAny -and $_.Name -like 'python*' -and $_.CommandLine -and $_.CommandLine -like $ent) -or
         ($_.ExecutablePath -and $_.ExecutablePath -like $pat -and $_.Name -notlike 'python*') ) })
     $ids = @($main | ForEach-Object { $_.ProcessId })
@@ -466,7 +467,7 @@ function Test-Requisitos {
         }
     } catch [PyiProblem] { throw } catch { Say ('no se pudo mirar el espacio libre: ' + $_.Exception.Message) }
     # conexion con todo lo que hace falta descargar
-    $urls = @($Dl + '/VERSION', 'https://pypi.org/simple/six/')
+    $urls = @(($Dl + '/VERSION'), 'https://pypi.org/simple/six/')      # parentesis: la coma va antes que el +
     $hasPy = @(Get-ChildItem -LiteralPath $Rt -Directory -Filter 'cpython-*' -ErrorAction SilentlyContinue).Count -gt 0
     if (-not (Test-Path (Join-Path $Bin 'uv.exe')) -or -not $hasPy) { $urls += 'https://github.com/astral-sh/uv/releases' }
     $bad = @(Test-Hosts $urls)

@@ -138,17 +138,19 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          # se borra un archivo de una libreria instalada (como si la instalacion se hubiera cortado) y se reinstala
+          # se borra un archivo de una libreria instalada (como si la instalacion se hubiera cortado) y se reinstala.
+          # De pip (lo pone el entorno, no esta en [deps]): asi lo arregla la comprobacion de archivos y no otra cosa.
           $sp = "$env:LOCALAPPDATA\Programs\hola-pyi\.venv\Lib\site-packages"
-          $f = Get-ChildItem "$sp\PIL" -Filter '*.pyd' | Select-Object -First 1
-          Remove-Item $f.FullName -Force
+          $f = Join-Path $sp 'pip\__main__.py'
+          if (-not (Test-Path $f)) { throw "no esta $f" }
+          Remove-Item $f -Force
           $log = "$env:LOCALAPPDATA\hola-pyi\logs\instalacion.log"
           $n0 = (Get-Content $log).Count
           cmd /c "_site\dl\hola-pyi-instalar.cmd"
           if ($LASTEXITCODE -ne 0) { throw 'la reparacion fallo' }
           $new = (Get-Content $log | Select-Object -Skip $n0) -join "`n"
-          if ($new -notmatch 'librerias incompletas') { throw 'no detecto la libreria a medias' }
-          if (-not (Test-Path $f.FullName)) { throw 'no la reparo' }
+          if ($new -notmatch 'librerias incompletas: pip==') { $new | Out-Host; throw 'no detecto la libreria a medias' }
+          if (-not (Test-Path $f)) { throw 'no la reparo' }
           'OK: repara'
       - name: Cierra el programa si esta abierto
         if: runner.os == 'Windows'

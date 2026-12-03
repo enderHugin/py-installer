@@ -4,6 +4,8 @@ rem Instalador para Windows generado por py-installer (no necesita administrador
 rem Este archivo es un .cmd con un script de PowerShell dentro: lo extrae y lo ejecuta.
 title __PYI_TITLE__ - instalador
 set "PYI_SELF=%~f0"
+rem los modulos de Windows PowerShell 5.1 (abierto desde PowerShell 7 heredaria los suyos, que aqui no funcionan)
+set "PSModulePath=%ProgramFiles%\WindowsPowerShell\Modules;%SystemRoot%\system32\WindowsPowerShell\v1.0\Modules"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText($env:PYI_SELF); $i=$t.IndexOf('#'+'#PS##'); $p=Join-Path $env:TEMP '__PYI_ID__-setup.ps1'; [IO.File]::WriteAllText($p,$t.Substring($i),(New-Object Text.UTF8Encoding $true)); & powershell -NoProfile -ExecutionPolicy Bypass -File $p %*; exit $LASTEXITCODE"
 set "PYI_RC=%ERRORLEVEL%"
 rem 1 y 2: fallo en modo consola (se deja leer). Con la ventana (3 y 4) el aviso ya se ha visto en ella.

@@ -919,7 +919,9 @@ try {
     Say ('registro de esta instalacion: ' + $LogFile + ' | py-installer ' + $PyiVersion)
     $intro = 'Se instala solo para ti, sin permisos de administrador ni nada mas. Tarda unos minutos.'
     if ($VarName) {
-        Ui-Screen ('Vamos a poner a ' + $VarName + ' en tu escritorio') ('Escribe el codigo de compra que te llego por correo (empieza por ' + $CodePrefix + '-) y pulsa Instalar.') 'Instalar' 'Cancelar'
+        # el codigo puede venir ya puesto: la tienda entrega este mismo archivo con un  set "<PREFIJO>_CODIGO=..."  arriba
+        $info = if (EnvOpt 'CODIGO') { 'Tu codigo de compra ya esta puesto. Pulsa Instalar.' } else { 'Escribe tu codigo de compra (empieza por ' + $CodePrefix + '-) y pulsa Instalar.' }
+        Ui-Screen ('Vamos a poner a ' + $VarName + ' en tu escritorio') $info 'Instalar' 'Cancelar'
         if ($gui) {
             $script:UI.Info.Height = 70
             $script:UI.Code.Visible = $true

@@ -131,7 +131,18 @@ jobs:
           $new = (Get-Content $log | Select-Object -Skip $n1) -join "`n"
           if ($new -notmatch 'no esta bien escrito') { throw 'no explica que el codigo esta mal' }
           if ($new -match 'requisitos: bien') { throw 'siguio adelante con un codigo mal escrito' }
-          Remove-Item Env:\PYI_AUTO, Env:\HOLA_PYI_CODIGO
+          # el instalador con el codigo dentro (como lo entrega una tienda): una linea set tras @echo off
+          Remove-Item Env:\HOLA_PYI_CODIGO
+          $t = [IO.File]::ReadAllText("_site\dl\hola-pyi-regalo.cmd")
+          if ($t.IndexOf("@echo off`r`n") -lt 0) { throw 'falta @echo off con CRLF' }
+          $t = $t.Replace("@echo off`r`n", "@echo off`r`nset `"HOLA_PYI_CODIGO=HOLA-M9S3-46Q3-D25V-T4FD`"`r`n")
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP\regalo-con-codigo.cmd", $t, (New-Object Text.UTF8Encoding $false))
+          $n2 = (Get-Content $log).Count
+          cmd /c "$env:RUNNER_TEMP\regalo-con-codigo.cmd"
+          if ($LASTEXITCODE -ne 0) { throw ('el instalador con el codigo dentro fallo: ' + $LASTEXITCODE) }
+          $new = (Get-Content $log | Select-Object -Skip $n2) -join "`n"
+          if ($new -notmatch 'al abrir: "hola\.py" --codigo HOLA-') { $new | Out-Host; throw 'el codigo de dentro no llega al programa' }
+          Remove-Item Env:\PYI_AUTO
           'OK: variante con codigo'
           exit 0    # el instalador fallo a proposito: que su codigo de salida no cuente como fallo del paso
       - name: Reparar librerias a medias

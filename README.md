@@ -122,7 +122,7 @@ args = ["--canjear", "{code}"]       # cómo se abre el programa al terminar
 
 - `crockford16`: 16 caracteres en base 32 de Crockford, el último de control. Da igual mayúsculas, espacios y guiones, y la O vale como cero. Un código mal escrito se rechaza al momento, sin esperar a que termine la instalación.
 - El código no queda en el registro (sale como `TIM-...`).
-- `<PREFIJO>_CODIGO` rellena el código (para pruebas).
+- `<PREFIJO>_CODIGO` rellena el código. Una tienda puede entregar el instalador con el código ya dentro: el mismo `.cmd` con una línea `set "<PREFIJO>_CODIGO=..."` justo después de `@echo off` (el cliente solo pulsa Instalar).
 - `app.json` lista las variantes en `"variants"`.
 - De momento, solo Windows.
 
@@ -162,7 +162,7 @@ py-installer instala `pyi_update.py` junto a cada programa y lo publica en `upda
 - Antes de actualizar, guarda una copia de lo que cambia (se conservan las 5 últimas). Desde ahí se puede volver atrás, incluso desde las copias del actualizador antiguo de cam-ui y widget-arena.
 - Actualiza también los archivos nuevos que se añadan, y reinicia el programa.
 
-**Su propia versión.** El instalador y el actualizador comparten un número de versión, el de py-installer (`VERSION`, ahora 1.4.0; en el código, `pyi_update.PYI_VERSION`). Va aparte de la versión de cada programa. Sale abajo en la ventana de Actualizaciones («Actualizador py-installer 1.4.0»), en `update.json` (`"updater"`) y en `install_info.json`. El actualizador llega a cada programa cuando ese programa publica una versión nueva.
+**Su propia versión.** El instalador y el actualizador comparten un número de versión, el de py-installer (`VERSION`, ahora 1.4.1; en el código, `pyi_update.PYI_VERSION`). Va aparte de la versión de cada programa. Sale abajo en la ventana de Actualizaciones («Actualizador py-installer 1.4.1»), en `update.json` (`"updater"`) y en `install_info.json`. El actualizador llega a cada programa cuando ese programa publica una versión nueva.
 
 **La misma ventana y el mismo comportamiento en todos los programas**, en tkinter (`tk_install`) y en Qt (`qt_install`):
 - Al abrir, mira si hay versión nueva y pregunta. Si se marcó «sin preguntar», la instala sola.

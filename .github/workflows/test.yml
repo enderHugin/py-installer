@@ -116,10 +116,14 @@ jobs:
           $log = "$env:LOCALAPPDATA\hola-pyi\logs\instalacion.log"
           $env:PYI_AUTO = '1'
           $env:HOLA_PYI_CODIGO = 'hola-m9s3 46q3-d25v-t4fd'
+          $env:PYI_SHOT = "$env:RUNNER_TEMP\ventana-variante.png"
           $n0 = (Get-Content $log).Count
           cmd /c "_site\dl\hola-pyi-regalo.cmd"
           if ($LASTEXITCODE -ne 0) { Get-Content $log | Select-Object -Skip $n0 | Out-Host; throw ('la variante fallo: ' + $LASTEXITCODE) }
+          Remove-Item Env:\PYI_SHOT
           $new = (Get-Content $log | Select-Object -Skip $n0) -join "`n"
+          if ($new -match 'sin logo|sin dibujo') { $new | Out-Host; throw 'no se ve el dibujo o el logo' }
+          if (-not (Test-Path "$env:RUNNER_TEMP\ventana-variante.png")) { $new | Out-Host; throw 'no guardo la captura de la ventana (PYI_SHOT)' }
           Write-Host ($new -split "`n" | Select-String 'ventana:')
           if ($new -notmatch 'al abrir: "hola\.py" --codigo HOLA-') { throw 'no pasa el codigo al programa' }
           if ($new -notmatch 'requisitos: bien') { throw 'no comprobo los requisitos' }
@@ -145,6 +149,13 @@ jobs:
           Remove-Item Env:\PYI_AUTO
           'OK: variante con codigo'
           exit 0    # el instalador fallo a proposito: que su codigo de salida no cuente como fallo del paso
+      - name: Captura de la ventana de la variante
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ventana-variante
+          path: ${{ runner.temp }}/ventana-variante.png
+          if-no-files-found: ignore
       - name: Reparar librerias a medias
         if: runner.os == 'Windows'
         shell: pwsh

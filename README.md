@@ -103,7 +103,7 @@ Pensado para que lo use cualquiera, sin saber nada de ordenadores:
 - **Retoma y repara:** lo descargado a medias se vuelve a bajar, y comprueba que cada librería instalada tiene todos sus archivos (los `RECORD` de pip). Si falta alguno (por ejemplo, porque el disco se llenó a mitad), la reinstala.
 - **Cancelar** se puede en cualquier momento; pregunta antes.
 
-Sin ventana (en consola, como antes): `PYI_CONSOLE=1`, o `<PREFIJO>_NO_LAUNCH=1`. Para pruebas, `PYI_AUTO=1` muestra la ventana pero pulsa los botones solo.
+Sin ventana (en consola, como antes): `PYI_CONSOLE=1`, o `<PREFIJO>_NO_LAUNCH=1`. Para pruebas, `PYI_AUTO=1` muestra la ventana pero pulsa los botones solo. `PYI_SHOT=ventana.png` guarda cómo se ve la ventana al empezar (la prueba de Windows la sube como `ventana-variante`).
 
 ## Instaladores con código (variantes)
 
@@ -115,6 +115,7 @@ id = "tim"
 name = "Tim"                         # «Vamos a poner a Tim en tu escritorio»
 file = "instalar-tim.cmd"            # por defecto, <id>-<variante>-instalar.cmd
 image = "site/tienda/tim.png"        # imagen de la ventana (por defecto, el icono)
+logo = "site/tienda/valivan.png"     # el logo de quien lo vende, bajo la imagen (opcional; .png, .jpg o .gif)
 code_prefix = "TIM"                  # los códigos empiezan por TIM-
 code_check = "crockford16"           # comprueba que está bien escrito antes de instalar ("" = no comprobar)
 args = ["--canjear", "{code}"]       # cómo se abre el programa al terminar
@@ -123,6 +124,7 @@ args = ["--canjear", "{code}"]       # cómo se abre el programa al terminar
 - `crockford16`: 16 caracteres en base 32 de Crockford, el último de control. Da igual mayúsculas, espacios y guiones, y la O vale como cero. Un código mal escrito se rechaza al momento, sin esperar a que termine la instalación.
 - El código no queda en el registro (sale como `TIM-...`).
 - `<PREFIJO>_CODIGO` rellena el código. Una tienda puede entregar el instalador con el código ya dentro: el mismo `.cmd` con una línea `set "<PREFIJO>_CODIGO=..."` justo después de `@echo off` (el cliente solo pulsa Instalar).
+- El logo se ve bajo la imagen, en un hueco de 150 x 48 (se ajusta sin deformarse). Si no se puede bajar, la ventana sigue sin él.
 - `app.json` lista las variantes en `"variants"`.
 - De momento, solo Windows.
 

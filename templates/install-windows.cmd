@@ -32,6 +32,7 @@ exit /b %PYI_RC%
 #   <PREFIJO>_CODIGO=...               el codigo de compra (instaladores de una variante con codigo)
 #   PYI_CONSOLE=1                      sin ventana, todo en la consola (como antes)
 #   PYI_AUTO=1                         con ventana, pero sin esperar clics (pruebas automaticas)
+#   PYI_SHOT=ventana.png               guarda como se ve la ventana al empezar (pruebas, capturas)
 # ---------------------------------------------------------------------------------------------
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -44,6 +45,7 @@ if (EnvOpt 'BASE_URL') { $Base = (EnvOpt 'BASE_URL').TrimEnd('/') }
 if (EnvOpt 'MIN_FREE_MB') { $MinFreeMb = [int](EnvOpt 'MIN_FREE_MB') }      # pruebas: forzar el aviso de espacio
 $Dl = $Base + '/dl'
 $Image = if ($ImageFile) { $Dl + '/' + $ImageFile } else { '' }
+$Logo  = if ($LogoFile) { $Dl + '/' + $LogoFile } else { '' }
 if (EnvOpt 'INSTALL_DIR') {
     $Root = Join-Path (EnvOpt 'INSTALL_DIR') 'data'
     $Prog = Join-Path (EnvOpt 'INSTALL_DIR') 'app'
@@ -110,6 +112,10 @@ function New-Ui {
         $pic = New-Object System.Windows.Forms.PictureBox
         $pic.SetBounds(22, 22, 150, 150)
         $pic.SizeMode = 'Zoom'
+        $brand = New-Object System.Windows.Forms.PictureBox          # el logo de quien lo vende (variantes con logo), bajo el dibujo
+        $brand.SetBounds(22, 182, 150, 48)
+        $brand.SizeMode = 'Zoom'
+        $brand.Visible = $false
         $h = New-Object System.Windows.Forms.Label
         $h.SetBounds(192, 20, 390, 62)
         $h.Font = New-Object System.Drawing.Font('Segoe UI', 15, [System.Drawing.FontStyle]::Bold)
@@ -159,13 +165,13 @@ function New-Ui {
                 $script:Action = 'cerrar'
             }
         })
-        $f.Controls.AddRange([System.Windows.Forms.Control[]]@($pic, $h, $info, $code, $codeErr, $status, $bar, $more, $no, $ok))
+        $f.Controls.AddRange([System.Windows.Forms.Control[]]@($pic, $brand, $h, $info, $code, $codeErr, $status, $bar, $more, $no, $ok))
         $f.Show()
         $f.Activate()
         try { [void][PyiUi.Win]::ShowWindow([PyiUi.Win]::GetConsoleWindow(), 0) } catch { }     # la consola, fuera de la vista
         [System.Windows.Forms.Application]::DoEvents()
         Write-Host '      ventana: si'
-        return @{ Form = $f; Pic = $pic; Head = $h; Info = $info; Code = $code; CodeErr = $codeErr; Status = $status; Bar = $bar; Ok = $ok; No = $no; More = $more }
+        return @{ Form = $f; Pic = $pic; Logo = $brand; Head = $h; Info = $info; Code = $code; CodeErr = $codeErr; Status = $status; Bar = $bar; Ok = $ok; No = $no; More = $more }
     } catch {
         Write-Host ('      ventana: no (' + $_.Exception.Message + ')')
         return $null
@@ -209,15 +215,30 @@ function Wait-Action {
     $a = $script:Action; $script:Action = $null
     return $a
 }
-function Ui-Image([string]$url) {
+function Ui-Image([string]$url, [string]$box = 'Pic') {
+    # el dibujo de la ventana ($box = 'Pic') o el logo ('Logo'); si no se puede bajar, la ventana sigue sin el
     if (-not $script:UI -or -not $url) { return }
     try {
-        $tmp = Join-Path $env:TEMP ('pyi-' + $AppId + '-img' + [IO.Path]::GetExtension($url))
+        $tmp = Join-Path $env:TEMP ('pyi-' + $AppId + '-' + $box + [IO.Path]::GetExtension($url))
         Get-File $url $tmp 20 1
         $bytes = [IO.File]::ReadAllBytes($tmp)
-        $script:UI.Pic.Image = [System.Drawing.Image]::FromStream((New-Object IO.MemoryStream(, $bytes)))
+        $script:UI[$box].Image = [System.Drawing.Image]::FromStream((New-Object IO.MemoryStream(, $bytes)))
+        $script:UI[$box].Visible = $true
         Remove-Item $tmp -Force -ErrorAction SilentlyContinue
-    } catch { Say ('sin dibujo: ' + $_.Exception.Message) }
+    } catch { Say ('sin ' + $(if ($box -eq 'Logo') { 'logo' } else { 'dibujo' }) + ': ' + $_.Exception.Message) }
+}
+function Ui-Shot {
+    # PYI_SHOT=archivo.png: guarda como se ve la ventana (pruebas y capturas para la documentacion)
+    $u = $script:UI
+    if (-not $u -or -not $env:PYI_SHOT) { return }
+    try {
+        [System.Windows.Forms.Application]::DoEvents()
+        $bmp = New-Object System.Drawing.Bitmap($u.Form.Width, $u.Form.Height)
+        $u.Form.DrawToBitmap($bmp, (New-Object System.Drawing.Rectangle(0, 0, $u.Form.Width, $u.Form.Height)))
+        $bmp.Save($env:PYI_SHOT, [System.Drawing.Imaging.ImageFormat]::Png)
+        $bmp.Dispose()
+        Say ('captura: ' + $env:PYI_SHOT)
+    } catch { Say ('sin captura: ' + $_.Exception.Message) }
 }
 
 function Step([int]$n, [string]$text) {
@@ -932,6 +953,8 @@ try {
         Ui-Screen ('Vamos a instalar ' + $AppName) $intro 'Instalar' 'Cancelar'
     }
     Ui-Image $Image
+    Ui-Image $Logo 'Logo'
+    Ui-Shot
     # el codigo, antes de nada (para no esperar minutos y descubrir al final que estaba mal escrito)
     while ($true) {
         $a = Wait-Action

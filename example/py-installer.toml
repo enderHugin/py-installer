@@ -33,6 +33,7 @@ id = "regalo"
 name = "Regalo de prueba"
 file = "hola-pyi-regalo.cmd"
 image = "assets/icon.png"
+logo = "assets/logo.png"           # el logo de la tienda, bajo el dibujo
 code_prefix = "HOLA"
 code_check = "crockford16"
 args = ["--codigo", "{code}"]

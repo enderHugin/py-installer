@@ -39,7 +39,7 @@ import time
 
 # version de py-installer (instalador + este actualizador). Va aparte de la del programa: sale en la
 # ventana de Actualizaciones y en update.json ("updater"), para saber que actualizador tiene cada uno.
-PYI_VERSION = '1.4.1'
+PYI_VERSION = '1.5.0'
 PYI_UPDATE_VERSION = 3                      # (antiguo: numero entero del actualizador)
 MAX_FILE = 64 * 1048576
 MAX_JSON = 262144

@@ -193,6 +193,11 @@ def load_manifest(app_dir, repo_url=''):
         img = v.get('image', '')
         if img and not os.path.isfile(os.path.join(app_dir, img)):
             errs.append(f'[[variant]] {vid}: no existe la imagen {img}')
+        logo = v.get('logo', '')
+        if logo and not os.path.isfile(os.path.join(app_dir, logo)):
+            errs.append(f'[[variant]] {vid}: no existe el logo {logo}')
+        elif logo and os.path.splitext(logo)[1].lower() not in ('.png', '.jpg', '.jpeg', '.gif'):
+            errs.append(f'[[variant]] {vid}: el logo es un .png, .jpg o .gif')
         pre = str(v.get('code_prefix', ''))
         if pre and not re.fullmatch(r'[A-Za-z0-9]{1,16}', pre):
             errs.append(f'[[variant]] {vid}: code_prefix solo letras y digitos')
@@ -206,7 +211,7 @@ def load_manifest(app_dir, repo_url=''):
         fname = v.get('file', f'{app_id}-{vid}-instalar.cmd')
         if not re.fullmatch(r'[A-Za-z0-9._-]+\.cmd', fname):
             errs.append(f'[[variant]] {vid}: file es un nombre .cmd sencillo')
-        variants.append({'id': vid, 'name': str(v.get('name', vid)), 'image': img, 'code_prefix': pre.upper(), 'code_check': chk,
+        variants.append({'id': vid, 'name': str(v.get('name', vid)), 'image': img, 'logo': logo, 'code_prefix': pre.upper(), 'code_check': chk,
                          'args': vargs, 'file': fname, 'code': bool(pre or chk or any('{code}' in x for x in vargs))})
     if 'windows' not in oses:
         variants = []                      # de momento solo hay variantes para Windows: sin Windows, no se generan
@@ -307,6 +312,7 @@ def ps_config(m, base, version, has, variant=None):
         '$CloseAny    = %s' % b(m['close_any']),
         '$Launcher    = %s' % ps_str(m['launcher']),
         '$ImageFile   = %s' % ps_str(variant_image_name(variant) if variant and variant['image'] else ('icon.png' if has['png'] else '')),
+        '$LogoFile    = %s' % ps_str(variant_logo_name(variant) if variant and variant.get('logo') else ''),
         '$VarName     = %s' % ps_str(variant['name'] if variant else ''),
         '$CodePrefix  = %s' % ps_str(variant['code_prefix'] if variant else ''),
         '$CodeCheck   = %s' % ps_str(variant['code_check'] if variant else ''),
@@ -415,6 +421,10 @@ def variant_image_name(v):
     return 'variante-%s%s' % (v['id'], os.path.splitext(v['image'])[1].lower())
 
 
+def variant_logo_name(v):
+    return 'variante-%s-logo%s' % (v['id'], os.path.splitext(v['logo'])[1].lower())
+
+
 def render(template, marker_line, config):
     src = open(os.path.join(TPL, template), encoding='utf-8').read()
     if marker_line not in src:
@@ -516,6 +526,8 @@ def build(app_dir, base, out, repo_url='', log=print):
         for v in m['variants']:
             if v['image']:
                 shutil.copyfile(os.path.join(app_dir, v['image']), os.path.join(dl, variant_image_name(v)))
+            if v['logo']:
+                shutil.copyfile(os.path.join(app_dir, v['logo']), os.path.join(dl, variant_logo_name(v)))
             vt = render('install-windows.cmd', '# @@PYI_CONFIG@@', ps_config(m, base, version, has, v))
             vt = vt.replace('__PYI_TITLE__', re.sub(r'[&|<>^%"]', '', 'Instalar ' + v['name'])).replace('__PYI_ID__', m['id'])
             with open(os.path.join(dl, v['file']), 'w', encoding='utf-8', newline='\r\n') as fh:

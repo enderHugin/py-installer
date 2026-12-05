@@ -238,6 +238,7 @@ jobs:
       - run: python tests/test_update.py
       - name: Ventanas de tkinter y Qt, atajo secreto, vigilar sola (Xvfb)
         run: |
+          sudo apt-get update -qq > /dev/null
           sudo apt-get install -y -qq xvfb libegl1 libxkbcommon0 > /dev/null
           python -m pip install -q PySide6-Essentials || true
           QT_QPA_PLATFORM=offscreen xvfb-run -a python tests/test_ui.py

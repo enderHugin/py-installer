@@ -59,7 +59,7 @@ required = ["markdown"]
 
 | Sección | Para qué |
 |---|---|
-| `[app]` | id, nombre, archivo principal, otros archivos (`files`), `gui`, versión de Python, sistemas (`os`), carpeta, nombre de la carpeta del entorno (`venv`), acceso en el escritorio, `updater`, espacio libre necesario (`min_free_mb`), cerrar también otras copias abiertas (`close_any`), un lanzador propio que dejan los accesos directos (`launcher`) |
+| `[app]` | id, nombre, archivo principal, otros archivos (`files`), `gui`, versión de Python, sistemas (`os`), carpeta, nombre de la carpeta del entorno (`venv`), acceso en el escritorio, `updater`, espacio libre necesario (`min_free_mb`), cerrar también otras copias abiertas (`close_any`), un lanzador propio que dejan los accesos directos (`launcher`), y en Linux qué Python usar (`linux_python`: `"managed"`, el que descarga uv, o `"system"`, el del sistema; para programas de tkinter, `"system"` evita las fuentes sin suavizar del Tk de uv) |
 | `[icon]` | `png` (basta con este), `ico`, `icns` |
 | `[deps]` | `required` (si fallan, se para), `requirements` (un requirements.txt), `optional` (si fallan, solo avisa y dice por qué) |
 | `[check]` | código que debe funcionar al final (`import numpy, PIL, tkinter`…) y su entorno (`QT_QPA_PLATFORM`…) |
@@ -164,7 +164,7 @@ py-installer instala `pyi_update.py` junto a cada programa y lo publica en `upda
 - Antes de actualizar, guarda una copia de lo que cambia (se conservan las 5 últimas). Desde ahí se puede volver atrás, incluso desde las copias del actualizador antiguo de cam-ui y widget-arena.
 - Actualiza también los archivos nuevos que se añadan, y reinicia el programa.
 
-**Su propia versión.** El instalador y el actualizador comparten un número de versión, el de py-installer (`VERSION`, ahora 1.4.1; en el código, `pyi_update.PYI_VERSION`). Va aparte de la versión de cada programa. Sale abajo en la ventana de Actualizaciones («Actualizador py-installer 1.4.1»), en `update.json` (`"updater"`) y en `install_info.json`. El actualizador llega a cada programa cuando ese programa publica una versión nueva.
+**Su propia versión.** El instalador y el actualizador comparten un número de versión, el de py-installer (`VERSION`, ahora 1.6.0; en el código, `pyi_update.PYI_VERSION`). Va aparte de la versión de cada programa. Sale abajo en la ventana de Actualizaciones («Actualizador py-installer 1.6.0»), en `update.json` (`"updater"`) y en `install_info.json`. El actualizador llega a cada programa cuando ese programa publica una versión nueva.
 
 **La misma ventana y el mismo comportamiento en todos los programas**, en tkinter (`tk_install`) y en Qt (`qt_install`):
 - Al abrir, mira si hay versión nueva y pregunta. Si se marcó «sin preguntar», la instala sola.

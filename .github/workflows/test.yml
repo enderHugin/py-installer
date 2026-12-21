@@ -243,6 +243,37 @@ jobs:
           python -m pip install -q PySide6-Essentials || true
           QT_QPA_PLATFORM=offscreen xvfb-run -a python tests/test_ui.py
 
+  linux-python-del-sistema:
+    # linux_python = "system": usa el Python de la distribucion (su Tk suaviza las fuentes); si le falta
+    # tkinter, el instalador lo dice con el paquete que hay que instalar
+    runs-on: ubuntu-latest
+    env:
+      HOLA_PYI_NO_LAUNCH: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp -r example /tmp/sys && cd /tmp/sys
+          sed -i 's/^desktop_shortcut = false/desktop_shortcut = false\nlinux_python = "system"/' py-installer.toml
+          python3 "$GITHUB_WORKSPACE/pyi.py" build --app . --base http://127.0.0.1:8766 --out /tmp/sys_site
+          (cd /tmp/sys_site && python3 -m http.server 8766 --bind 127.0.0.1 > /dev/null 2>&1 &)
+          sleep 1
+          sudo apt-get update -qq > /dev/null
+          # sin tkinter: debe negarse diciendo que instalar
+          sudo apt-get remove -y -qq python3-tk > /dev/null 2>&1 || true
+          if ! /usr/bin/python3 -c "import tkinter" 2>/dev/null; then
+            if HOME=/tmp/h0 bash /tmp/sys_site/dl/hola-pyi-instalar.sh > /tmp/o0.txt 2>&1; then echo "deberia haber fallado"; exit 1; fi
+            grep -q "python3-tk" /tmp/o0.txt
+          fi
+          # con tkinter: se instala con el Python del sistema
+          sudo apt-get install -y -qq python3-tk > /dev/null
+          HOME=/tmp/h1 bash /tmp/sys_site/dl/hola-pyi-instalar.sh | tee /tmp/o1.txt
+          grep -q "usando el Python del sistema" /tmp/o1.txt
+          grep -q "Listo" /tmp/o1.txt
+          test -f /tmp/h1/.local/share/applications/hola-pyi.desktop
+          head -1 /tmp/h1/.local/share/hola-pyi/app/.venv/pyvenv.cfg
+          grep -q "home = /usr/bin" /tmp/h1/.local/share/hola-pyi/app/.venv/pyvenv.cfg
+          echo OK
+
   solo-un-sistema:
     # un programa que solo tiene instalador para Windows (como cam-ui hoy): no debe generar los demas,
     # y el instalador de Linux/macOS de un programa sin Linux debe negarse con un mensaje claro

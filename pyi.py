@@ -37,7 +37,8 @@ KNOWN_MIME = {'.md': 'text/markdown', '.markdown': 'text/markdown', '.mdown': 't
               '.txt': 'text/plain', '.json': 'application/json', '.csv': 'text/csv', '.html': 'text/html', '.htm': 'text/html',
               '.xml': 'application/xml', '.yaml': 'application/yaml', '.yml': 'application/yaml', '.toml': 'application/toml',
               '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml',
-              '.pdf': 'application/pdf', '.zip': 'application/zip', '.py': 'text/x-python', '.ini': 'text/plain', '.log': 'text/plain'}
+              '.pdf': 'application/pdf', '.zip': 'application/zip', '.py': 'text/x-python', '.ini': 'text/plain', '.log': 'text/plain',
+              '.srt': 'application/x-subrip', '.vtt': 'text/vtt'}
 
 
 def pyi_version():
@@ -101,6 +102,9 @@ def load_manifest(app_dir, repo_url=''):
     gui = bool(a.get('gui', True))
     updater = bool(a.get('updater', True))
     venv = a.get('venv', '.venv')
+    linux_py = a.get('linux_python', 'managed')
+    if linux_py not in ('managed', 'system'):
+        errs.append('[app] linux_python: "managed" (el Python que descarga uv) o "system" (el del sistema)')
     if not re.fullmatch(r'[A-Za-z0-9._-]+', venv):
         errs.append('[app] venv: un nombre de carpeta sencillo (p.ej. ".venv")')
     deps = raw.get('deps', {})
@@ -219,7 +223,7 @@ def load_manifest(app_dir, repo_url=''):
         raise ManifestError('; '.join(errs))
     return {
         'id': app_id, 'name': a['name'], 'entry': a['entry'], 'files': files + ([UPDATER] if updater else []),
-        'updater': updater, 'venv': venv,
+        'updater': updater, 'venv': venv, 'linux_python': linux_py,
         'description': a.get('description', a['name']),
         'publisher': a.get('publisher', owner or a['name']),
         'owner': owner or 'local',
@@ -357,6 +361,7 @@ def sh_config(m, base, version, has):
         'DESKTOP=%s' % (1 if m['desktop'] else 0),
         'ISSUES_URL=%s' % sh_str(m['issues_url'] or base),
         'SUPPORTS_LINUX=%s' % (1 if 'linux' in m['os'] else 0),
+        'LINUX_SYSTEM_PY=%s' % (1 if m.get('linux_python') == 'system' else 0),
         'SUPPORTS_MACOS=%s' % (1 if 'macos' in m['os'] else 0),
         'HAS_PNG=%s' % (1 if has['png'] else 0),
         'HAS_ICNS=%s' % (1 if has['icns'] else 0),

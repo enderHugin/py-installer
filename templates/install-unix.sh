@@ -90,8 +90,33 @@ fi
 # --- 2) Python propio ----------------------------------------------------------------------------------------------
 step 2 "Preparando Python $PY_VER"
 export UV_CACHE_DIR="$ROOT/cache" UV_PYTHON_BIN_DIR="$BIN/python" UV_PYTHON_PREFERENCE=only-managed UV_PYTHON_DOWNLOADS=automatic UV_NO_PROGRESS=1
+pkg_hint() {   # como instalar un paquete del sistema, segun la distribucion
+  if command -v apt-get >/dev/null 2>&1; then echo "sudo apt install $1"
+  elif command -v dnf >/dev/null 2>&1; then echo "sudo dnf install $2"
+  elif command -v pacman >/dev/null 2>&1; then echo "sudo pacman -S $3"
+  elif command -v zypper >/dev/null 2>&1; then echo "sudo zypper install $4"
+  else echo "instala el paquete de tu distribucion: $1"; fi
+}
 if [ -n "$(opt PYTHON)" ] && [ -x "$(opt PYTHON)" ]; then
   PY="$(opt PYTHON)"; say "usando $PY"
+elif [ "$KIND" = linux ] && [ "$LINUX_SYSTEM_PY" = 1 ]; then
+  # el Python del sistema: su Tk dibuja el texto con fuentes suavizadas (Xft); el que descarga uv, de momento no
+  # (https://github.com/astral-sh/python-build-standalone/issues/740)
+  # el primero que valga (3.10 o mas, y con tkinter si el programa lo usa); primero los de la distribucion
+  PY=""; ANY=""
+  for p in /usr/bin/python3 /usr/bin/python3.14 /usr/bin/python3.13 /usr/bin/python3.12 /usr/bin/python3.11 /usr/bin/python3.10 \
+           $(command -v python3 python3.14 python3.13 python3.12 python3.11 python3.10 2>/dev/null || true); do
+    [ -x "$p" ] || continue
+    "$p" -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >/dev/null 2>&1 || continue
+    [ -n "$ANY" ] || ANY="$p"
+    if [[ "$CHECK_CODE" == *tkinter* ]] && ! "$p" -c "import tkinter; tkinter.Tcl()" >/dev/null 2>&1; then continue; fi
+    PY="$p"; break
+  done
+  [ -n "$ANY" ] || die "Hace falta Python 3.10 o superior del sistema. Instalalo con: $(pkg_hint python3 python3 python python3) y vuelve a ejecutar el instalador."
+  [ -n "$PY" ] || die "A tu Python ($ANY) le falta tkinter. Instalalo con: $(pkg_hint python3-tk python3-tkinter tk python3-tk) y vuelve a ejecutar el instalador."
+  PY_VER="$("$PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+  export UV_PYTHON_PREFERENCE=only-system
+  say "usando el Python del sistema: $PY ($PY_VER)"
 else
   export UV_PYTHON_INSTALL_DIR="$RT"
   # una carpeta a medias de un intento anterior hace fallar a uv: se borra

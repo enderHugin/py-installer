@@ -8,6 +8,7 @@
 #
 # Variables opcionales (<PREFIJO> es el del programa, se muestra mas abajo en ENV_PREFIX):
 #   <PREFIJO>_NO_LAUNCH=1   no abrir al terminar          <PREFIJO>_BASE_URL=...   descargar de otra direccion
+#   <PREFIJO>_ARGS="--a b"  opciones para el programa al abrirlo al terminar (separadas por espacios)
 #   <PREFIJO>_UV=/ruta/uv   usar ese uv                   <PREFIJO>_PYTHON=/ruta   usar ese Python
 # ---------------------------------------------------------------------------------------------
 set -euo pipefail
@@ -299,7 +300,7 @@ PLEOF
 #!/bin/bash
 cd "$PROG"
 echo "[\$(date '+%F %T')] arranque" >> "$PROG/arranque.log"
-exec "$VPY" -u "$PROG/$ENTRY" >> "$PROG/arranque.log" 2>&1
+exec "$VPY" -u "$PROG/$ENTRY" "\$@" >> "$PROG/arranque.log" 2>&1
 LAEOF
     chmod +x "$APP/Contents/MacOS/launcher"
     SHORTCUTS+=("$APP")
@@ -390,6 +391,12 @@ else
   echo "  Lo encuentras en el menu de aplicaciones ($APP_NAME)."
 fi
 echo "  Para desinstalar: bash \"$ROOT/uninstall.sh\""
+if [ -n "$(opt ARGS)" ]; then                     # una variante (un regalo): el programa se abre con sus opciones
+  read -r -a XARGS <<< "$(opt ARGS)"
+  if [ "${LAUNCH[0]}" = open ]; then LAUNCH=(open -n "${LAUNCH[@]:1}" --args "${XARGS[@]}"); else LAUNCH+=("${XARGS[@]}"); fi
+  say "al abrir: ${LAUNCH[*]}"
+fi
+[ -z "${PYI_DONE:-}" ] || printf '\n\033[33m  %s\033[0m\n' "$PYI_DONE"
 if [ -z "$(opt NO_LAUNCH)" ] && [ "$SMOKE_OK" = 1 ]; then
   (cd "$PROG" && "${LAUNCH[@]}" >/dev/null 2>&1 &) || true
 fi

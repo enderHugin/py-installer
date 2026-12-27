@@ -209,6 +209,8 @@ def load_manifest(app_dir, repo_url=''):
         if chk not in ('', 'crockford16'):
             errs.append(f'[[variant]] {vid}: code_check "" o "crockford16"')
         vargs = v.get('args', [])
+        if isinstance(vargs, list) and '{code}' not in ''.join(map(str, vargs)) and any(re.search(r'\s', str(x)) for x in vargs):
+            errs.append(f'[[variant]] {vid}: sin codigo, cada uno de los args va sin espacios')
         if not isinstance(vargs, list) or not all(isinstance(x, str) for x in vargs):
             errs.append(f'[[variant]] {vid}: args es una lista de textos (puede llevar {{code}})')
             vargs = []
@@ -530,7 +532,7 @@ def build(app_dir, base, out, repo_url='', log=print):
         zip_dir(os.path.join(app_dir, m['data_zip']), os.path.join(dl, 'data.zip'), m['data_dest'])
 
     # los instaladores
-    urls, vurls = {}, {}
+    urls, vurls, vunix = {}, {}, {}
     if 'windows' in m['os']:
         txt = render('install-windows.cmd', '# @@PYI_CONFIG@@', ps_config(m, base, version, has))
         txt = txt.replace('__PYI_TITLE__', re.sub(r'[&|<>^%"]', '', m['name'])).replace('__PYI_ID__', m['id'])
@@ -567,6 +569,28 @@ def build(app_dir, base, out, repo_url='', log=print):
             with zipfile.ZipFile(os.path.join(dl, name), 'w') as z:
                 z.writestr(zi, txt.encode('utf-8'))
             urls['macos'] = f'{base}/dl/{name}'
+        # variantes sin codigo (un regalo): el mismo instalador, que al terminar abre el programa con sus args
+        for v in m['variants']:
+            if v['code']:
+                continue
+            stem = os.path.splitext(v['file'])[0]
+            pre = '#!/usr/bin/env bash\n'
+            assert txt.startswith(pre)
+            vt = pre + 'export %s_ARGS=%s\nexport PYI_DONE=%s\n' % (m['env_prefix'], sh_str(' '.join(v['args'])), sh_str(v['done'])) + txt[len(pre):]
+            if 'linux' in m['os']:
+                p = os.path.join(dl, stem + '.sh')
+                with open(p, 'w', encoding='utf-8', newline='\n') as fh:
+                    fh.write(vt)
+                os.chmod(p, 0o755)
+                vunix.setdefault(v['id'], {})['linux'] = f'{base}/dl/{stem}.sh'
+            if 'macos' in m['os']:
+                zi = zipfile.ZipInfo('Instalar %s.command' % re.sub(r'[\\/:*?"<>|]', '', v['name']), (2020, 1, 1, 0, 0, 0))
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                zi.external_attr = (0o100755 << 16)
+                zi.create_system = 3
+                with zipfile.ZipFile(os.path.join(dl, stem + '-macos.zip'), 'w') as z:
+                    z.writestr(zi, vt.encode('utf-8'))
+                vunix.setdefault(v['id'], {})['macos'] = f'{base}/dl/{stem}-macos.zip'
 
     # update.json: lo que lee "Buscar actualizaciones" en el programa
     notes = ''
@@ -586,6 +610,8 @@ def build(app_dir, base, out, repo_url='', log=print):
             'pack': pack, 'os': m['os'], 'installers': urls, 'repo': repo_url, 'py_installer': pyi_version()}
     if vurls:
         info['variants'] = vurls
+    if vunix:
+        info['variants_unix'] = vunix           # los de Linux y macOS de las variantes sin codigo
     with open(os.path.join(dl, 'app.json'), 'w', encoding='utf-8') as fh:
         json.dump(info, fh, ensure_ascii=False, indent=2)
 

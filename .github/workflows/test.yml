@@ -51,6 +51,19 @@ jobs:
           mkdir -p /tmp/mac && cd /tmp/mac && unzip -o "$GITHUB_WORKSPACE/_site/dl/hola-pyi-instalar-macos.zip"
           test -x "Instalar Hola py-installer.command"
           bash "Instalar Hola py-installer.command"
+      - name: Variante sin codigo (Linux / macOS)
+        if: runner.os != 'Windows'
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then
+            mkdir -p /tmp/mac2 && cd /tmp/mac2 && unzip -o "$GITHUB_WORKSPACE/_site/dl/hola-pyi-gratis-macos.zip"
+            bash "Instalar Regalo sin codigo.command" | tee /tmp/gratis.txt
+            grep -q 'al abrir: open -n .* --args --gratis' /tmp/gratis.txt
+            grep -q '"\$@"' "$HOME/Applications/Hola py-installer.app/Contents/MacOS/launcher"
+          else
+            bash _site/dl/hola-pyi-gratis.sh | tee /tmp/gratis.txt
+            grep -q 'al abrir: .*hola.py --gratis' /tmp/gratis.txt
+          fi
+          grep -q 'Tu regalo se esta abriendo' /tmp/gratis.txt
       - name: Comprobar, reinstalar y desinstalar (Linux / macOS)
         if: runner.os != 'Windows'
         run: |

@@ -941,9 +941,10 @@ try {
     $intro = 'Se instala solo para ti, sin permisos de administrador ni nada mas. Tarda unos minutos.'
     if ($VarName) {
         # el codigo puede venir ya puesto: la tienda entrega este mismo archivo con un  set "<PREFIJO>_CODIGO=..."  arriba
-        $info = if (EnvOpt 'CODIGO') { 'Tu codigo de compra ya esta puesto. Pulsa Instalar.' } else { 'Escribe tu codigo de compra (empieza por ' + $CodePrefix + '-) y pulsa Instalar.' }
-        Ui-Screen ('Vamos a poner a ' + $VarName + ' en tu escritorio') $info 'Instalar' 'Cancelar'
-        if ($gui) {
+        $info = if (-not $VarCode) { $intro } elseif (EnvOpt 'CODIGO') { 'Tu codigo de compra ya esta puesto. Pulsa Instalar.' } else { 'Escribe tu codigo de compra (empieza por ' + $CodePrefix + '-) y pulsa Instalar.' }
+        if ($VarInfo) { $info = $VarInfo }
+        Ui-Screen $(if ($VarHead) { $VarHead } else { 'Vamos a poner a ' + $VarName + ' en tu escritorio' }) $info 'Instalar' 'Cancelar'
+        if ($gui -and $VarCode) {
             $script:UI.Info.Height = 70
             $script:UI.Code.Visible = $true
             if (EnvOpt 'CODIGO') { $script:UI.Code.Text = (EnvOpt 'CODIGO') }
@@ -959,7 +960,7 @@ try {
     while ($true) {
         $a = Wait-Action
         if ($a -ne 'ok') { throw [PyiCancel]::new() }
-        if (-not $VarName) { break }
+        if (-not $VarCode) { break }          # sin variante, o una variante sin codigo (un regalo)
         $txt = if ($gui) { $script:UI.Code.Text } elseif (EnvOpt 'CODIGO') { EnvOpt 'CODIGO' } else { Read-Host ('  Codigo de compra de ' + $VarName) }
         $Codigo = Test-Codigo $txt
         if ($Codigo) { break }
@@ -1008,9 +1009,10 @@ try {
         $largs = @('"' + $script:runFile + '"')
         foreach ($x in $LaunchArgs) { $largs += (Quote-Arg ([string]$x).Replace('{code}', $Codigo)) }
         if ($Codigo) { Say ('al abrir: ' + (($largs -join ' ') -replace [regex]::Escape($Codigo), ($CodePrefix + '-...'))) }
+        elseif ($VarName) { Say ('al abrir: ' + ($largs -join ' ')) }
         if ($launch) { Start-Process -FilePath $script:target -ArgumentList ($largs -join ' ') -WorkingDirectory $Prog }
         $where = if ($Desktop) { 'en el menu Inicio y en el escritorio' } else { 'en el menu Inicio' }
-        $done = if ($VarName) { $VarName + ' aparecera en tu escritorio en unos segundos. Para moverlo, arrastralo.' } else { $AppName + ' se esta abriendo. Lo tienes ' + $where + '.' }
+        $done = if ($VarDone) { $VarDone } elseif ($VarName) { $VarName + ' aparecera en tu escritorio en unos segundos. Para moverlo, arrastralo.' } else { $AppName + ' se esta abriendo. Lo tienes ' + $where + '.' }
         if (-not $launch) { $done = $AppName + ' esta instalado. Lo tienes ' + $where + '.' }
         if ($script:needChoice.Count -gt 0) { $done += "`n`n" + 'Para abrir siempre los ' + ($script:needChoice -join ', ') + ' con ' + $AppName + ': clic derecho en uno > Abrir con > Elegir otra aplicacion > ' + $AppName + ' > "Usar siempre esta aplicacion".' }
         Write-Host ('  ' + $done)

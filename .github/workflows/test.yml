@@ -149,6 +149,20 @@ jobs:
           Remove-Item Env:\PYI_AUTO
           'OK: variante con codigo'
           exit 0    # el instalador fallo a proposito: que su codigo de salida no cuente como fallo del paso
+      - name: Variante sin codigo (un regalo)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $log = "$env:LOCALAPPDATA\hola-pyi\logs\instalacion.log"
+          $env:PYI_AUTO = '1'
+          $n0 = (Get-Content $log).Count
+          cmd /c "_site\dl\hola-pyi-gratis.cmd"
+          $rc = $LASTEXITCODE
+          $new = (Get-Content $log | Select-Object -Skip $n0) -join "`n"
+          if ($rc -ne 0) { $new | Out-Host; throw ('la variante sin codigo fallo: ' + $rc) }
+          if ($new -match 'Codigo de compra|Escribe el codigo') { $new | Out-Host; throw 'pide un codigo que no hace falta' }
+          if ($new -notmatch 'al abrir: "hola\.py" --gratis') { $new | Out-Host; throw 'no pasa sus args al programa' }
+          'OK: variante sin codigo'
       - name: Captura de la ventana de la variante
         if: always() && runner.os == 'Windows'
         uses: actions/upload-artifact@v4

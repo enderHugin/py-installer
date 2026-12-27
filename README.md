@@ -68,7 +68,7 @@ required = ["markdown"]
 | `[hooks]` | `post_install`: un .py propio que se ejecuta tras instalar (p. ej. librerías del sistema que necesita Qt) |
 | `[[associate]]` | tipos de archivo que abre el programa (ver abajo) |
 | `[site]` | carpeta de tu propia página y nombres de los instaladores publicados |
-| `[[variant]]` | instaladores de Windows que piden un código y lo pasan al programa (ver abajo) |
+| `[[variant]]` | instaladores de Windows aparte: con un código que se pasa al programa, o sin él (ver abajo) |
 
 La versión sale del archivo `VERSION`, o de `APP_VERSION = "x.y.z"` en el programa. Si existen los dos, tienen que coincidir. Si el programa define `APP_PACK = N`, se incluye en `update.json`.
 
@@ -126,6 +126,8 @@ args = ["--canjear", "{code}"]       # cómo se abre el programa al terminar
 - `<PREFIJO>_CODIGO` rellena el código. Una tienda puede entregar el instalador con el código ya dentro: el mismo `.cmd` con una línea `set "<PREFIJO>_CODIGO=..."` justo después de `@echo off` (el cliente solo pulsa Instalar).
 - El logo se ve bajo la imagen, en un hueco de 150 x 48 (se ajusta sin deformarse). Si no se puede bajar, la ventana sigue sin él.
 - `app.json` lista las variantes en `"variants"`.
+- **Sin código** (un regalo): si no pones `code_prefix`, `code_check` ni `{code}` en `args`, la ventana no pide nada. Se instala, y el programa se abre con `args`.
+- `head`, `info` y `done` (opcionales): tus textos para el título, la explicación y el final de la ventana.
 - De momento, solo Windows.
 
 ## Qué deja instalado
@@ -164,7 +166,7 @@ py-installer instala `pyi_update.py` junto a cada programa y lo publica en `upda
 - Antes de actualizar, guarda una copia de lo que cambia (se conservan las 5 últimas). Desde ahí se puede volver atrás, incluso desde las copias del actualizador antiguo de cam-ui y widget-arena.
 - Actualiza también los archivos nuevos que se añadan, y reinicia el programa.
 
-**Su propia versión.** El instalador y el actualizador comparten un número de versión, el de py-installer (`VERSION`, ahora 1.6.0; en el código, `pyi_update.PYI_VERSION`). Va aparte de la versión de cada programa. Sale abajo en la ventana de Actualizaciones («Actualizador py-installer 1.6.0»), en `update.json` (`"updater"`) y en `install_info.json`. El actualizador llega a cada programa cuando ese programa publica una versión nueva.
+**Su propia versión.** El instalador y el actualizador comparten un número de versión, el de py-installer (`VERSION`, ahora 1.7.0; en el código, `pyi_update.PYI_VERSION`). Va aparte de la versión de cada programa. Sale abajo en la ventana de Actualizaciones («Actualizador py-installer 1.7.0»), en `update.json` (`"updater"`) y en `install_info.json`. El actualizador llega a cada programa cuando ese programa publica una versión nueva.
 
 **La misma ventana y el mismo comportamiento en todos los programas**, en tkinter (`tk_install`) y en Qt (`qt_install`):
 - Al abrir, mira si hay versión nueva y pregunta. Si se marcó «sin preguntar», la instala sola.

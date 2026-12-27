@@ -37,3 +37,14 @@ logo = "assets/logo.png"           # el logo de la tienda, bajo el dibujo
 code_prefix = "HOLA"
 code_check = "crockford16"
 args = ["--codigo", "{code}"]
+
+# variante sin codigo (un regalo): no pide nada; instala y abre el programa con sus args
+[[variant]]
+id = "gratis"
+name = "Regalo sin codigo"
+file = "hola-pyi-gratis.cmd"
+image = "assets/icon.png"
+head = "Un regalo para ti"
+info = "No hace falta ningun codigo. Pulsa Instalar."
+done = "Tu regalo se esta abriendo."
+args = ["--gratis"]

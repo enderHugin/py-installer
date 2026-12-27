@@ -212,11 +212,17 @@ def load_manifest(app_dir, repo_url=''):
         if not isinstance(vargs, list) or not all(isinstance(x, str) for x in vargs):
             errs.append(f'[[variant]] {vid}: args es una lista de textos (puede llevar {{code}})')
             vargs = []
+        texts = {}
+        for k in ('head', 'info', 'done'):       # textos propios de la ventana (opcionales): una linea cada uno
+            texts[k] = v.get(k, '')
+            if not isinstance(texts[k], str) or re.search(r'[\r\n]', texts[k]) or len(texts[k]) > 300:
+                errs.append(f'[[variant]] {vid}: {k} es un texto de una linea (300 letras como mucho)')
+                texts[k] = ''
         fname = v.get('file', f'{app_id}-{vid}-instalar.cmd')
         if not re.fullmatch(r'[A-Za-z0-9._-]+\.cmd', fname):
             errs.append(f'[[variant]] {vid}: file es un nombre .cmd sencillo')
         variants.append({'id': vid, 'name': str(v.get('name', vid)), 'image': img, 'logo': logo, 'code_prefix': pre.upper(), 'code_check': chk,
-                         'args': vargs, 'file': fname, 'code': bool(pre or chk or any('{code}' in x for x in vargs))})
+                         'args': vargs, 'file': fname, 'head': texts['head'], 'info': texts['info'], 'done': texts['done'], 'code': bool(pre or chk or any('{code}' in x for x in vargs))})
     if 'windows' not in oses:
         variants = []                      # de momento solo hay variantes para Windows: sin Windows, no se generan
     if errs:
@@ -318,6 +324,10 @@ def ps_config(m, base, version, has, variant=None):
         '$ImageFile   = %s' % ps_str(variant_image_name(variant) if variant and variant['image'] else ('icon.png' if has['png'] else '')),
         '$LogoFile    = %s' % ps_str(variant_logo_name(variant) if variant and variant.get('logo') else ''),
         '$VarName     = %s' % ps_str(variant['name'] if variant else ''),
+        '$VarCode     = %s' % ('$true' if variant and variant['code'] else '$false'),
+        '$VarHead     = %s' % ps_str(variant['head'] if variant else ''),
+        '$VarInfo     = %s' % ps_str(variant['info'] if variant else ''),
+        '$VarDone     = %s' % ps_str(variant['done'] if variant else ''),
         '$CodePrefix  = %s' % ps_str(variant['code_prefix'] if variant else ''),
         '$CodeCheck   = %s' % ps_str(variant['code_check'] if variant else ''),
         '$LaunchArgs  = %s' % ps_arr(variant['args'] if variant else []),

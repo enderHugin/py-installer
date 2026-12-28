@@ -60,6 +60,7 @@ $RegKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\' + $AppId
 $Total  = 5
 $LogDir  = Join-Path $Root 'logs'
 $LogFile = Join-Path $LogDir 'instalacion.log'
+$VarA    = if ($VarName -match '^(el|la|los|las|un|una) ') { $VarName } else { 'a ' + $VarName }          # 'a Tim', pero 'el arbol'
 $Title   = if ($VarName) { 'Instalar ' + $VarName } else { 'Instalar ' + $AppName }
 try { New-Item -ItemType Directory -Force -Path $LogDir | Out-Null; Start-Transcript -Path $LogFile -Append -Force | Out-Null } catch { }
 
@@ -95,14 +96,17 @@ function New-Ui {
 [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("shell32.dll", CharSet=CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);
 '@
             [void][PyiUi.Win]::SetProcessDPIAware()
+            [void][PyiUi.Win]::SetCurrentProcessExplicitAppUserModelID('pyi.instalador.' + $AppId)          # en la barra de tareas, su icono y no el de PowerShell
         } catch { }
         [System.Windows.Forms.Application]::EnableVisualStyles()
         $f = New-Object System.Windows.Forms.Form
         $f.AutoScaleDimensions = New-Object System.Drawing.SizeF(96, 96)
         $f.AutoScaleMode = [System.Windows.Forms.AutoScaleMode]::Dpi
         $f.Text = $Title
+        try { if ($env:PYI_EXE) { $f.Icon = [System.Drawing.Icon]::ExtractAssociatedIcon($env:PYI_EXE) } } catch { }          # abierto desde un .exe que lo lleva dentro
         $f.ClientSize = New-Object System.Drawing.Size(600, 330)
         $f.FormBorderStyle = 'FixedDialog'
         $f.MaximizeBox = $false
@@ -943,7 +947,7 @@ try {
         # el codigo puede venir ya puesto: la tienda entrega este mismo archivo con un  set "<PREFIJO>_CODIGO=..."  arriba
         $info = if (-not $VarCode) { $intro } elseif (EnvOpt 'CODIGO') { 'Tu codigo de compra ya esta puesto. Pulsa Instalar.' } else { 'Escribe tu codigo de compra (empieza por ' + $CodePrefix + '-) y pulsa Instalar.' }
         if ($VarInfo) { $info = $VarInfo }
-        Ui-Screen $(if ($VarHead) { $VarHead } else { 'Vamos a poner a ' + $VarName + ' en tu escritorio' }) $info 'Instalar' 'Cancelar'
+        Ui-Screen $(if ($VarHead) { $VarHead } else { 'Vamos a poner ' + $VarA + ' en tu escritorio' }) $info 'Instalar' 'Cancelar'
         if ($gui -and $VarCode) {
             $script:UI.Info.Height = 70
             $script:UI.Code.Visible = $true
@@ -973,7 +977,7 @@ try {
     while ($true) {
         try {
             $script:Busy = $true
-            Ui-Screen ($(if ($VarName) { 'Poniendo a ' + $VarName + ' en tu escritorio' } else { 'Instalando ' + $AppName })) 'Puedes seguir usando el ordenador mientras tanto.' '' 'Cancelar'
+            Ui-Screen ($(if ($VarName) { 'Poniendo ' + $VarA + ' en tu escritorio' } else { 'Instalando ' + $AppName })) 'Puedes seguir usando el ordenador mientras tanto.' '' 'Cancelar'
             Ui-Progress 2 'Comprobando el ordenador...'
             Test-Requisitos
             Install-All

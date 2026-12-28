@@ -942,7 +942,7 @@ try {
     Write-Host ('        ' + $Title)             -ForegroundColor Yellow
     Write-Host '  ==============================' -ForegroundColor Yellow
     Say ('registro de esta instalacion: ' + $LogFile + ' | py-installer ' + $PyiVersion)
-    $intro = 'Se instala solo para ti, sin permisos de administrador ni nada mas. Tarda unos minutos.'
+    $intro = 'Se instala solo para ti y tarda unos minutos.'
     if ($VarName) {
         # el codigo puede venir ya puesto: la tienda entrega este mismo archivo con un  set "<PREFIJO>_CODIGO=..."  arriba
         $info = if (-not $VarCode) { $intro } elseif (EnvOpt 'CODIGO') { 'Tu codigo de compra ya esta puesto. Pulsa Instalar.' } else { 'Escribe tu codigo de compra (empieza por ' + $CodePrefix + '-) y pulsa Instalar.' }

@@ -58,7 +58,7 @@ fetch() {   # fetch URL DESTINO (con reintentos)
 need() { fetch "$1" "$2" || die "No se pudo descargar $1. Comprueba tu conexion a internet."; }
 
 printf '\n\033[33m  ==============================\n        %s\n  ==============================\033[0m\n' "$APP_NAME"
-echo "  Se instala solo para tu usuario. No hace falta tener Python ni ser administrador."
+echo "  Se instala solo para tu usuario. No hace falta tener Python."
 echo "  La primera vez descarga Python y las librerias; puede tardar un par de minutos."
 
 mkdir -p "$ROOT" "$BIN" "$RT" "$STAGE" "$PROG" "$ROOT/logs"
